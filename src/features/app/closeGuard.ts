@@ -26,6 +26,7 @@ import {
   type ProjectInfo,
   type Settings,
 } from "@/platform/ipc";
+import { updateSetting } from "@/platform/settingsPatch";
 import { t, tx } from "@/platform/i18n";
 import { getContext } from "@/platform/context";
 import { usePairedHost } from "@/platform/hostCommands";
@@ -330,20 +331,20 @@ const defaultDeps: CloseDeps = {
     (!hasReviewDrafts() && getContext().unsentAgentComments !== true) || confirmDiscardComments(),
   prepareClose: async () => maybeEditorService()?.prepareClose?.(),
   disableConfirmExit: async () => {
-    const r = await commands.settingsSet("global", "general.confirmExit", "false");
-    if (r.status === "ok") useProject.setState({ settings: r.data });
+    const settings = await updateSetting("general.confirmExit", false).catch(() => null);
+    if (settings) useProject.setState({ settings });
   },
   disableConfirmTerminate: async () => {
-    const r = await commands.settingsSet("global", "run.confirmTerminate", "false");
-    if (r.status === "ok") useProject.setState({ settings: r.data });
+    const settings = await updateSetting("run.confirmTerminate", false).catch(() => null);
+    if (settings) useProject.setState({ settings });
   },
   disableConfirmTerminateAgents: async () => {
-    const r = await commands.settingsSet("global", "agents.confirmTerminateOnClose", "false");
-    if (r.status === "ok") useProject.setState({ settings: r.data });
+    const settings = await updateSetting("agents.confirmTerminateOnClose", false).catch(() => null);
+    if (settings) useProject.setState({ settings });
   },
   rememberRemoteClose: async (choice) => {
-    const r = await commands.settingsSet("global", "general.closeRemoteWindow", JSON.stringify(choice));
-    if (r.status === "ok") useProject.setState({ settings: r.data });
+    const settings = await updateSetting("general.closeRemoteWindow", choice).catch(() => null);
+    if (settings) useProject.setState({ settings });
   },
   runningProcesses: async () => (await liveProcesses()).map((p) => p.name),
   runningAgentTasks: () => liveAgentTasks(),
@@ -486,6 +487,7 @@ async function onCloseRequested(deps: CloseDeps): Promise<boolean | "quit"> {
     maybeEditorService()?.keepSavedTabs?.();
   };
   try {
+    if (typeof (commands as { windowCloseContext?: unknown }).windowCloseContext !== "function") return true;
     const ctx = await commands.windowCloseContext();
     quitting = ctx.quitting;
     // A paired phone can share the last desktop project. Only Quit knows that
@@ -692,6 +694,7 @@ export async function confirmLeave(
  */
 async function guardsSession(): Promise<boolean> {
   if (hasSession(useProject.getState())) return true;
+  if (typeof (commands as { windowCloseContext?: unknown }).windowCloseContext !== "function") return false;
   const ctx = await commands.windowCloseContext().catch(() => null);
   return !ctx || ctx.windows > 1;
 }
@@ -723,7 +726,9 @@ async function confirmQuit(deps: CloseDeps): Promise<boolean> {
 
 /** Quit: confirm once (if enabled), then let the backend close every window. */
 export async function quitApp(deps: CloseDeps = defaultDeps): Promise<void> {
-  if (isTauri() && (await confirmQuit(deps))) await commands.appQuit();
+  if (!isTauri() || !(await confirmQuit(deps))) return;
+  if (typeof (commands as { appQuit?: unknown }).appQuit === "function") await commands.appQuit();
+  else await (await import("@tauri-apps/api/window")).getCurrentWindow().close();
 }
 
 export function installCloseGuard(deps: CloseDeps = defaultDeps): () => void {
@@ -757,8 +762,11 @@ export function installCloseGuard(deps: CloseDeps = defaultDeps): () => void {
       const off = await getCurrentWindow().onCloseRequested(async (event) => {
         const result = await onCloseRequested(deps);
         if (result !== true) event.preventDefault();
-        // Let the first guard relinquish `closing` before Quit requests the close again.
-        if (result === "quit") await commands.appQuit().catch(deps.onSaveFailed);
+        if (result === "quit") {
+          if (typeof (commands as { appQuit?: unknown }).appQuit === "function")
+            await commands.appQuit().catch(deps.onSaveFailed);
+          else await getCurrentWindow().close().catch(deps.onSaveFailed);
+        }
       });
       const stop = () => {
         off();

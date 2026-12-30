@@ -1,6 +1,6 @@
 /** Writing Version Control settings in place (tool window menus), as the Settings page would. */
 import type { SettingsScope } from "@/bindings";
-import { call, commands } from "@/platform/ipc";
+import { updateSetting } from "@/platform/settingsPatch";
 import { useProject } from "@/platform/project";
 
 /**
@@ -10,9 +10,9 @@ import { useProject } from "@/platform/project";
 export async function saveVcsSettingOrThrow(
   key: string,
   value: unknown,
-  scope: SettingsScope = useProject.getState().project ? "project" : "global",
+  _scope: SettingsScope = useProject.getState().project ? "project" : "global",
 ) {
-  const settings = await call(commands.settingsSet(scope, key, JSON.stringify(value)));
+  const settings = await updateSetting(key, value);
   useProject.setState({ settings });
 }
 

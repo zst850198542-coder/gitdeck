@@ -6,7 +6,7 @@
 import { create } from "zustand";
 import { registerAction, type Action } from "@/platform/actions";
 import { getContext } from "@/platform/context";
-import { commands, isTauri, onIdeEvent } from "@/platform/ipc";
+import { isTauri, onIdeEvent } from "@/platform/ipc";
 import { usePlatform } from "@/platform/platformInfo";
 import { setDistractionFree, useDistractionFree } from "./distractionFree";
 
@@ -36,7 +36,9 @@ function zenModeTitle(active: boolean): string {
 }
 
 export async function readFullscreen(): Promise<boolean> {
-  return isTauri() ? commands.windowIsFullscreen() : document.fullscreenElement === document.documentElement;
+  if (!isTauri()) return document.fullscreenElement === document.documentElement;
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  return getCurrentWindow().isFullscreen();
 }
 
 async function syncFullscreen() {
@@ -46,8 +48,10 @@ async function syncFullscreen() {
 
 export async function setFullscreen(on: boolean) {
   if ((await readFullscreen()) === on) return;
-  if (isTauri()) await commands.windowToggleFullscreen();
-  else if (on) await document.documentElement.requestFullscreen?.();
+  if (isTauri()) {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    await getCurrentWindow().setFullscreen(on);
+  } else if (on) await document.documentElement.requestFullscreen?.();
   else await document.exitFullscreen();
   await syncFullscreen();
 }

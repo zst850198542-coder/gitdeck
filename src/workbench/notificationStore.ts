@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { create } from "zustand";
 import { call, commands, isTauri, onIdeEvent } from "@/platform/ipc";
+import { updateSetting } from "@/platform/settingsPatch";
 import { buildToolRecovery } from "@/platform/buildToolRecovery";
 import { tx, txTemplate } from "@/platform/i18n";
 import { useProject } from "@/platform/project";
@@ -175,7 +176,7 @@ export async function suppressKey(n: {
   const id = notificationSuppressionId(n);
   if (!id) return;
   const muted = withMuted(mutedNotifications(), n);
-  const settings = await call(commands.settingsSet("global", "notifications.muted", JSON.stringify(muted)));
+  const settings = await updateSetting("notifications.muted", muted);
   useProject.setState({ settings });
   dismissMuted(id);
 }
@@ -297,7 +298,8 @@ let toastBatch: Array<{ title: string; body: string; silent: boolean }> = [];
 let toastBatchStart = 0;
 
 function showToast(title: string, body: string, silent: boolean) {
-  void call(commands.showSystemNotification(title, body, silent)).catch(() => {});
+  const fn = (commands as { showSystemNotification?: typeof commands.showSystemNotification }).showSystemNotification;
+  if (typeof fn === "function") void call(fn(title, body, silent)).catch(() => {});
 }
 
 /** Ends a quiet period: the toasts held back during it, as one. */

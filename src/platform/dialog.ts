@@ -28,7 +28,8 @@ const probe = (async () => {
     return;
   }
   try {
-    needsGtk = await commands.fileDialogNeedsGtk();
+    const fn = (commands as { fileDialogNeedsGtk?: () => Promise<boolean> }).fileDialogNeedsGtk;
+    needsGtk = typeof fn === "function" ? await fn() : false;
   } catch {
     needsGtk = false;
   }
@@ -81,10 +82,15 @@ export async function open<T extends OpenDialogOptions & { keepLinks?: boolean }
     }
     return (await choosePath(base)) as OpenDialogReturn<T>;
   }
-  // The plugin's macOS panel answers with a link's target.
-  if (options.keepLinks && !options.multiple && usePlatform.getState().os === "macos")
+  const pickLinkFn = (commands as { pickLink?: typeof commands.pickLink }).pickLink;
+  if (
+    options.keepLinks &&
+    !options.multiple &&
+    usePlatform.getState().os === "macos" &&
+    typeof pickLinkFn === "function"
+  )
     return (await call(
-      commands.pickLink({
+      pickLinkFn({
         title: options.title ?? null,
         defaultPath: options.defaultPath ?? null,
         directory: options.directory ?? false,

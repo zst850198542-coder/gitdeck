@@ -88,11 +88,14 @@ export function registerBuiltinPages(opts: { updates?: boolean } = {}): () => vo
     disposeUpdates = registerSettingsPage(toContribution(spec));
   };
   if (opts.updates !== undefined) registerUpdates(opts.updates);
-  else
-    void commands
-      .appBuildInfo()
-      .then((info) => registerUpdates(info.updates))
-      .catch(() => registerUpdates(false));
+  else {
+    const infoFn = (commands as { appBuildInfo?: typeof commands.appBuildInfo }).appBuildInfo;
+    if (typeof infoFn === "function")
+      void infoFn()
+        .then((info) => registerUpdates(info.updates))
+        .catch(() => registerUpdates(false));
+    else registerUpdates(false);
+  }
   let disposeLanguagePages = () => {};
   let generation = 0;
   const loadLanguagePages = () => {

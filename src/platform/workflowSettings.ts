@@ -13,6 +13,7 @@ import type {
   StashDiffTarget,
 } from "@/bindings";
 import { call, commands } from "./ipc";
+import { updateSetting } from "./settingsPatch";
 import { usePlatform } from "./platformInfo";
 import { useProject } from "./project";
 import { DEFAULT_REMOTE, validateRemote, type RemoteSettings } from "./remoteSettings";
@@ -904,7 +905,7 @@ export function workflowSettings(): WorkflowSettings {
 /** Settings › Console › Use soft wraps in console, written by the consoles' toolbar toggle. */
 export async function setConsoleSoftWrap(softWrap: boolean): Promise<void> {
   useProject.setState({
-    settings: await call(commands.settingsSet("global", "console.softWrap", JSON.stringify(softWrap))),
+    settings: await updateSetting("console.softWrap", softWrap),
   });
 }
 
@@ -914,10 +915,7 @@ export async function setConsoleSoftWrap(softWrap: boolean): Promise<void> {
  * so the choice takes effect at once across the main and diff windows.
  */
 export async function setDiffAsEditorTab(asEditorTab: boolean): Promise<void> {
-  let settings = await call(commands.settingsSet("global", "vcs.diffAsEditorTab", JSON.stringify(asEditorTab)));
-  if (validateWorkflow(settings).vcs.diffAsEditorTab !== asEditorTab) {
-    settings = await call(commands.settingsSet("project", "vcs.diffAsEditorTab", JSON.stringify(asEditorTab)));
-  }
+  const settings = await updateSetting("vcs.diffAsEditorTab", asEditorTab);
   useProject.setState({ settings });
 }
 

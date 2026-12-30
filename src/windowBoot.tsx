@@ -7,7 +7,7 @@ import { installFormFactor } from "./platform/formFactor";
 import { installImeKeyGuard } from "./platform/ime";
 import { installLongPressContextMenu } from "./platform/longPress";
 import { installLinkClicks } from "./platform/openUrl";
-import { call, commands, isTauri } from "./platform/ipc";
+import { isTauri } from "./platform/ipc";
 import { installPageSwipeTracking } from "./platform/pageSwipe";
 import { guessOs } from "./platform/platformInfo";
 import { installPointerFocus } from "./platform/pointerFocus";
@@ -69,7 +69,10 @@ export async function installCommonWindowBoot(): Promise<void> {
     installWindowDrag({
       toggleMaximize:
         os === "macos"
-          ? () => call(commands.windowToggleZoom()).catch((e) => console.warn("cannot zoom the window", e))
+          ? () =>
+              import("@tauri-apps/api/window")
+                .then(({ getCurrentWindow }) => getCurrentWindow().toggleMaximize())
+                .catch((e) => console.warn("cannot zoom the window", e))
           : undefined,
       // Windows title-bar drag must not run in full screen (#6029).
       isFullscreen: os === "windows" ? fullscreen : undefined,

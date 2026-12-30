@@ -351,33 +351,45 @@ export function installTaskEvents(): () => void {
       message: e.message,
       fraction: e.fraction,
       done: e.done,
-      cancel: e.cancellable ? () => void commands.cancelTask(e.id).catch(() => {}) : undefined,
+      cancel: e.cancellable
+        ? () => {
+            const fn = (commands as { cancelTask?: (id: number) => Promise<unknown> }).cancelTask;
+            if (typeof fn === "function") void fn(e.id).catch(() => {});
+          }
+        : undefined,
       uncancellable: e.cancellable ? undefined : notCancellable,
     });
   });
   const b = onIdeEvent("indexState", (e) => setIndexing(e.indexing, e.files, e.symbols, e.scan ?? undefined));
   if (isTauri()) {
-    void commands
-      .activeTasks()
-      .then((active) => {
-        if (disposed) return;
-        for (const t of active) {
-          if (isBackendIndexTask(t)) {
-            applyBackendIndexTask({ ...t, done: false });
-            continue;
+    const activeTasks = (commands as { activeTasks?: () => Promise<typeof Array.prototype> }).activeTasks;
+    if (typeof activeTasks === "function") {
+      void activeTasks()
+        .then((active) => {
+          if (disposed) return;
+          for (const t of active) {
+            if (isBackendIndexTask(t)) {
+              applyBackendIndexTask({ ...t, done: false });
+              continue;
+            }
+            upsertTask({
+              id: t.id,
+              title: t.title,
+              message: t.message,
+              fraction: t.fraction,
+              done: false,
+              cancel: t.cancellable
+                ? () => {
+                    const fn = (commands as { cancelTask?: (id: number) => Promise<unknown> }).cancelTask;
+                    if (typeof fn === "function") void fn(t.id).catch(() => {});
+                  }
+                : undefined,
+              uncancellable: t.cancellable ? undefined : notCancellable,
+            });
           }
-          upsertTask({
-            id: t.id,
-            title: t.title,
-            message: t.message,
-            fraction: t.fraction,
-            done: false,
-            cancel: t.cancellable ? () => void commands.cancelTask(t.id).catch(() => {}) : undefined,
-            uncancellable: t.cancellable ? undefined : notCancellable,
-          });
-        }
-      })
-      .catch(() => {});
+        })
+        .catch(() => {});
+    }
   }
   const offProject = useProject.subscribe((state, previous) => {
     // Closing a project (Welcome / LightEdit) leaves no project index behind, even if the

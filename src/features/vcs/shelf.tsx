@@ -590,7 +590,7 @@ export async function renameShelf(entry: ShelvedChangeList) {
 
 export async function copyShelfPatch(entry: ShelvedChangeList, path?: string) {
   try {
-    await writeClipboardText(await call(commands.vcsShelfPatch(entry.id, path ?? null, null)));
+    await writeClipboardText(await call(commands.vcsShelfPatch(entry.id, path ?? null)));
     notifications().notify({ group: "vcs", level: "info", title: "Patch copied to the clipboard" });
   } catch (e) {
     logConsole("err", errorMessage(e));

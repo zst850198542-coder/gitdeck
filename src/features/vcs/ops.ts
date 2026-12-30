@@ -547,7 +547,7 @@ export async function runRemoteRound<Op extends RemoteOp>(
         const remoteOp =
           op.op === "fetchRemote" || (op.op === "fetch" && !op.background) ? { ...op, report: true } : op;
         // oxlint-disable-next-line no-await-in-loop -- remote commands share one request and run in repository order
-        const report = await call(commands.vcsRemote(repo, request, remoteOp, output(), shelfBatch.id));
+        const report = await call(commands.vcsRemote(repo, request, remoteOp, output()));
         if (report && "remotes" in report) {
           hasFetchReport = true;
           const errors = report.remotes.flatMap((result) => {
@@ -805,7 +805,7 @@ export async function runBranchUpdates(
       logConsole("cmd", `git update ${names.join(" ")}${repo && branches.size > 1 ? ` (${repoName(repo)})` : ""}`);
       try {
         // oxlint-disable-next-line no-await-in-loop -- branch updates share one request and cancellation, so repositories run in turn
-        const updates = await call(commands.vcsUpdateBranches(repo, request, [...names], output(), null));
+        const updates = await call(commands.vcsUpdateBranches(repo, request, [...names], output()));
         results.push(...updates.map((u) => ({ ...u, repo })));
       } catch (error) {
         if (isCancelled(error)) throw error;

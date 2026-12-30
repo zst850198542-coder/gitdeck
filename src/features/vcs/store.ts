@@ -472,7 +472,8 @@ async function refreshSaved(path: string, signal: AbortSignal) {
   scheduleSavedRefresh(path);
   // Git lists a file opened through a linked folder under its real path.
   const generation = projectGeneration;
-  const real = await call(commands.fsCanonicalize(path)).catch(() => path);
+  const canonFn = (commands as { fsCanonicalize?: typeof commands.fsCanonicalize }).fsCanonicalize;
+  const real = typeof canonFn === "function" ? await call(canonFn(path)).catch(() => path) : path;
   if (real !== path && !signal.aborted && generation === projectGeneration) scheduleSavedRefresh(real);
 }
 
@@ -1022,7 +1023,9 @@ async function refreshClosedLinks(paths: Iterable<string>) {
 }
 
 export async function linkedFileHasHistory(path: string) {
-  const linked = await call(commands.vcsLinkedFileHasHistory(path));
+  const fn = (commands as { vcsLinkedFileHasHistory?: typeof commands.vcsLinkedFileHasHistory })
+    .vcsLinkedFileHasHistory;
+  const linked = typeof fn === "function" ? await call(fn(path)) : false;
   if (!linked && linkedFiles.get(path)?.changed) {
     // The history probe also returns false when it cannot resolve the target.
     // A missing file is definitive; a temporary access failure is not.

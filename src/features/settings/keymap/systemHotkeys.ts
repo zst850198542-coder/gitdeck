@@ -76,7 +76,9 @@ export async function maybeWarnSystemHotkeys(): Promise<void> {
   try {
     const candidates = systemHotkeyCandidates(effectiveBindings());
     if (!candidates.length) return;
-    const grabbed = await call(commands.systemProbeHotkeys(candidates));
+    const probeFn = (commands as { systemProbeHotkeys?: typeof commands.systemProbeHotkeys }).systemProbeHotkeys;
+  if (typeof probeFn !== "function") return;
+  const grabbed = await call(probeFn(candidates));
     if (!grabbed.length) return;
     const shortcuts = grabbed.map((b) => formatBinding(b)).join(", ");
     notifications().notify({

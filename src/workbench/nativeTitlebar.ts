@@ -23,10 +23,14 @@ export function useNativeTitlebar(bar: HTMLElement | null) {
       const height = (bar.getBoundingClientRect().height * zoom) / 100;
       if (height > 0 && height !== lastHeight.current) {
         lastHeight.current = height;
-        void call(commands.windowSetTitlebarHeight(height)).catch((e) => {
-          if (lastHeight.current === height) lastHeight.current = null;
-          console.warn("cannot align window buttons", e);
-        });
+        const fn = (commands as { windowSetTitlebarHeight?: typeof commands.windowSetTitlebarHeight })
+          .windowSetTitlebarHeight;
+        if (typeof fn === "function") {
+          void call(fn(height)).catch((e) => {
+            if (lastHeight.current === height) lastHeight.current = null;
+            console.warn("cannot align window buttons", e);
+          });
+        }
       }
     };
     update();

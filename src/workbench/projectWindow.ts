@@ -4,6 +4,7 @@ import { t, tx } from "@/platform/i18n";
 import type { OpenOutcome } from "@/bindings";
 import { windowLabel } from "@/platform/auxWindow";
 import { call, commands, type RemoteTarget } from "@/platform/ipc";
+import { updateSetting } from "@/platform/settingsPatch";
 import { confirmLeaveProject, useProject } from "@/platform/project";
 import { confirmProjectTrust } from "@/platform/projectTrust";
 import {
@@ -105,7 +106,7 @@ export async function chooseProjectWindow(
   if (r.checked && r.button !== "attach") {
     try {
       useProject.setState({
-        settings: await call(commands.settingsSet("global", "general.openProjectIn", JSON.stringify(r.button))),
+        settings: await updateSetting("general.openProjectIn", r.button),
       });
     } catch {
       /* the choice still applies to this open */

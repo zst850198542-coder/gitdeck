@@ -22,7 +22,10 @@ export function describeError(reason: unknown): string {
 /** A caught error worth keeping: shown in the console and written to the log file. */
 export function logError(context: string, reason: unknown): void {
   console.error(context, reason);
-  if (isTauri()) void commands.logFrontend("error", `${context}: ${describeError(reason).trim()}`).catch(() => {});
+  if (isTauri()) {
+    const logFn = (commands as { logFrontend?: (level: string, msg: string) => Promise<unknown> }).logFrontend;
+    if (typeof logFn === "function") void logFn("error", `${context}: ${describeError(reason).trim()}`).catch(() => {});
+  }
 }
 
 /** Installs the handlers; returns their disposer. Outside the desktop app it does nothing. */
@@ -41,7 +44,8 @@ export function installErrorLogging(): () => void {
     if (message === last || sent >= MAX_REPORTS) return;
     last = message;
     sent++;
-    void commands.logFrontend("error", message).catch(() => {});
+    const logFn = (commands as { logFrontend?: (level: string, msg: string) => Promise<unknown> }).logFrontend;
+    if (typeof logFn === "function") void logFn("error", message).catch(() => {});
   };
   const onError = (e: ErrorEvent) => report("uncaught error", e.error ?? e.message);
   const onRejection = (e: PromiseRejectionEvent) => report("unhandled rejection", e.reason);

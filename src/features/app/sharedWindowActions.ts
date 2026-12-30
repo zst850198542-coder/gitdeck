@@ -28,8 +28,11 @@ export function sharedWindowActions(): Action[] {
       icon: "maximize",
       keywords: ["full screen", "fullscreen"],
       run: async () => {
-        if (isTauri()) await commands.windowToggleFullscreen();
-        else if (document.fullscreenElement) await document.exitFullscreen();
+        if (isTauri()) {
+          const { getCurrentWindow } = await import("@tauri-apps/api/window");
+          const win = getCurrentWindow();
+          await win.setFullscreen(!(await win.isFullscreen()));
+        } else if (document.fullscreenElement) await document.exitFullscreen();
         else await document.documentElement.requestFullscreen?.();
       },
     },

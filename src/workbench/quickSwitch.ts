@@ -2,7 +2,8 @@
  * Theme / color scheme / keymap / view mode switches shared by the main
  * toolbar's gear menu and View › Quick Switch Scheme… (⌃`).
  */
-import { call, commands, isTauri } from "@/platform/ipc";
+import { isTauri } from "@/platform/ipc";
+import { updateSetting } from "@/platform/settingsPatch";
 import { listSchemes } from "@/platform/colorScheme";
 import { editorPrefs } from "@/platform/editorSettings";
 import { PRESET_TITLES, useKeymap } from "@/platform/keymap";
@@ -14,7 +15,7 @@ import { currentThemeChoice, previewTheme, setTheme } from "./theme";
 async function setGlobal(key: string, value: unknown, what: string) {
   if (!isTauri()) return;
   try {
-    useProject.setState({ settings: await call(commands.settingsSet("global", key, JSON.stringify(value))) });
+    useProject.setState({ settings: await updateSetting(key, value) });
   } catch (e) {
     console.warn(`cannot switch ${what}`, e);
   }

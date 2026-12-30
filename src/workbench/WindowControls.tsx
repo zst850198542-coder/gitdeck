@@ -82,7 +82,7 @@ function MaximizeButton() {
       title={label}
       onClick={() =>
         state === "fullscreen"
-          ? void call(commands.windowToggleFullscreen()).catch((e) => console.warn("cannot leave full screen", e))
+          ? void withWindow((w) => w.setFullscreen(false))
           : withWindow((w) => w.toggleMaximize())
       }
     >

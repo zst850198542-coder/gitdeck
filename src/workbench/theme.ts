@@ -3,6 +3,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { create } from "zustand";
 import { call, commands, isTauri } from "@/platform/ipc";
+import { updateSetting } from "@/platform/settingsPatch";
 import { useProject } from "@/platform/project";
 import {
   baseTheme,
@@ -238,10 +239,10 @@ export async function setTheme(next: ThemeSetting) {
   useThemeOverride.setState({ theme: next });
   if (!isTauri()) return;
   try {
-    let settings = await call(commands.settingsSet("global", "appearance.theme", JSON.stringify(next)));
+    let settings = await updateSetting("appearance.theme", next);
     // An explicit choice ends "Sync with OS", as in IDEA.
     if (settings.appearance?.syncWithOs)
-      settings = await call(commands.settingsSet("global", "appearance.syncWithOs", "false"));
+      settings = await updateSetting("appearance.syncWithOs", false);
     useProject.setState({ settings });
     useThemeOverride.setState({ theme: null });
   } catch {

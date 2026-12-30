@@ -5,7 +5,7 @@
  * IDE out of full screen. While this window is in full screen, Escape is marked handled after
  * everything else has seen it; View › Appearance › Toggle Full Screen (⌃⌘F) leaves full screen.
  */
-import { commands, isTauri, onIdeEvent } from "@/platform/ipc";
+import { isTauri, onIdeEvent } from "@/platform/ipc";
 import { isImeKey } from "@/platform/ime";
 import { usePlatform } from "@/platform/platformInfo";
 
@@ -38,12 +38,16 @@ export function installFullscreenEscapeGuard(
 function trackFullscreen(): () => boolean {
   let fullscreen = false;
   if (!isTauri()) return () => fullscreen;
-  const sync = () =>
-    void commands
-      .windowIsFullscreen()
-      .then((on) => (fullscreen = on))
-      .catch(() => {});
-  sync();
-  onIdeEvent("windowFullscreenChanged", sync);
+  let sync = () => {};
+  void import("@tauri-apps/api/window").then(({ getCurrentWindow }) => {
+    const win = getCurrentWindow();
+    sync = () =>
+      void win
+        .isFullscreen()
+        .then((on) => (fullscreen = on))
+        .catch(() => {});
+    sync();
+  });
+  onIdeEvent("windowFullscreenChanged", () => sync());
   return () => fullscreen;
 }

@@ -124,7 +124,8 @@ export function canOpenWithSystemApp(target = windowTarget()): boolean {
 export async function openWithSystemApp(path: string, target = windowTarget()): Promise<boolean> {
   if (!canOpenWithSystemApp(target)) return false;
   try {
-    await call(commands.fsOpenWithSystem(path));
+    const { openPath } = await import("@tauri-apps/plugin-opener");
+    await openPath(fileManagerPath(path, undefined, target));
     return true;
   } catch (e) {
     console.warn(`cannot open ${path} with its application`, e);

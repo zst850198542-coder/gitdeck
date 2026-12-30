@@ -219,7 +219,10 @@ function applySmoothScrolling(enabled: boolean) {
   if (enabled === lastSmoothScrolling || !isTauri() || hasMachineRoute() || usePlatform.getState().os !== "linux")
     return;
   lastSmoothScrolling = enabled;
-  call(commands.windowSetSmoothScrolling(enabled)).catch((e) => console.warn("cannot set smooth scrolling", e));
+  const fn = (commands as { windowSetSmoothScrolling?: typeof commands.windowSetSmoothScrolling })
+    .windowSetSmoothScrolling;
+  if (typeof fn === "function")
+    call(fn(enabled)).catch((e) => console.warn("cannot set smooth scrolling", e));
 }
 
 // ---------------------------------------------------------------------------

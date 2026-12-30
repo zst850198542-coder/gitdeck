@@ -712,8 +712,9 @@ const SKIP = new Set(["plaintext", "log", "diff", "ignore", "gitattributes"]);
 
 /** One Code Style page per language (registered once the language list is known). */
 export async function codeStyleLanguagePages(): Promise<PageSpec[]> {
-  if (!isTauri()) return [];
-  const langs = await commands.languages();
+  const fn = (commands as { languages?: typeof commands.languages }).languages;
+  if (!isTauri() || typeof fn !== "function") return [];
+  const langs = await fn();
   return langs
     .filter((l) => !SKIP.has(l.id))
     .map((lang) => ({

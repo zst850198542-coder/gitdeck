@@ -19,5 +19,6 @@ export function holdTaskbarFlash(holder: Holder, request: () => Promise<unknown>
 /** Stops the flash unless something else still holds it (no-op when `holder` holds none: no extra IPC). */
 export function releaseTaskbarFlash(holder: Holder) {
   if (!holders.delete(holder) || holders.size) return;
-  void call(commands.windowFlashTaskbar(false)).catch(() => undefined);
+  const fn = (commands as { windowFlashTaskbar?: typeof commands.windowFlashTaskbar }).windowFlashTaskbar;
+  if (typeof fn === "function") void call(fn(false)).catch(() => undefined);
 }

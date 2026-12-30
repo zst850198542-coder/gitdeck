@@ -23,8 +23,12 @@ export function UpdateVersionRow() {
   const [version, setVersion] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    void commands
-      .appBuildInfo()
+    const infoFn = (commands as { appBuildInfo?: typeof commands.appBuildInfo }).appBuildInfo;
+    if (typeof infoFn !== "function") {
+      setVersion("0.1.0");
+      return;
+    }
+    void infoFn()
       .then((info) => live && setVersion(info.version))
       .catch(() => {});
     return () => {

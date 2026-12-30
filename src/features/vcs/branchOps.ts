@@ -172,7 +172,7 @@ async function performCheckout(
       useProject.getState().project === project
         ? {
             checkout: await withChangesAside(opts.mode === "smart", () =>
-              call(commands.vcsCheckout(repo, rev, false, opts, batch?.id ?? null)),
+              call(commands.vcsCheckout(repo, rev, false, opts)),
             ),
             result: true,
           }
@@ -529,12 +529,12 @@ async function createBranch(
     start ?? "HEAD",
     selected.map((repo) => repo ?? primary),
   );
-  const create = async (repo: string | null, batch: string | null) => {
+  const create = async (repo: string | null, _batch: string | null) => {
     const expected = expectedTips.get(repo);
     const attempt = (options: CheckoutOptions | null) => {
       if (useProject.getState().project !== project) return undefined;
       return call(
-        commands.vcsCreateBranch(repo, r.value, start, checkout, !!expected, expected ?? null, options, batch),
+        commands.vcsCreateBranch(repo, r.value, start, checkout, !!expected, expected ?? null, options),
       );
     };
     if (!checkout) {
@@ -714,7 +714,7 @@ async function performMerge(ref: string, title: string, repo: string | null, bat
     // oxlint-disable-next-line no-await-in-loop -- merge retries carry the smart flag and batch id decided by earlier attempts
     const outcome = await runOp(
       title,
-      () => withChangesAside(smart, () => call(commands.vcsMerge(repo, ref, batch?.id ?? null, smart))),
+      () => withChangesAside(smart, () => call(commands.vcsMerge(repo, ref, smart))),
       {
         refresh: false,
         errorActions: conflictActions,
@@ -811,7 +811,7 @@ export async function rebaseOnto(branch: string, ref = branch) {
   await saveAll();
   await runOp(
     tx`Rebase ${current} onto ${branch}`,
-    () => withChangesAside(true, () => call(commands.vcsRebase(repo, ref, null))),
+    () => withChangesAside(true, () => call(commands.vcsRebase(repo, ref))),
     {
       success: tx`Rebased ${current} onto ${branch}`,
       errorActions: conflictActions,
@@ -1089,7 +1089,7 @@ export async function deleteBranch(name: string, repo = currentRepo()) {
   const project = useProject.getState().project;
   const root = repo ?? currentRepoRoot();
   if (!(await deleteHoldingWorktree(root, name)) || useProject.getState().project !== project) return;
-  const branch = await runOp(tx`Delete branch ${name}`, () => call(commands.vcsDeleteBranch(root, name)));
+  const branch = await runOp(tx`Delete branch ${name}`, () => call(commands.vcsDeleteBranch(root, name, false)));
   if (branch) await notifyBranchDeletion(name, [{ repo: root, branch }], project);
 }
 
@@ -1711,7 +1711,7 @@ const headRef = (b: BranchInfo) => (b.head ? branchRef(b.head, false) : `${b.hea
 
 async function checkoutBack(root: string, before: BranchInfo) {
   const outcome = await withChangesAside(true, () =>
-    call(commands.vcsCheckout(root, headRef(before), false, { mode: "smart", diverged: null }, null)),
+    call(commands.vcsCheckout(root, headRef(before), false, { mode: "smart", diverged: null })),
   );
   if (outcome.kind !== "done") throw new Error(tx("Could not check out the previous branch"));
 }
@@ -1720,7 +1720,7 @@ async function checkoutBack(root: string, before: BranchInfo) {
 async function resetBack(root: string, before: BranchInfo) {
   const after = (await branchInfo(root))?.headCommit;
   if (before.headCommit && after)
-    await call(commands.vcsRestoreHead(root, before.headCommit, after, before.head, null));
+    await call(commands.vcsRestoreHead(root, before.headCommit, after, before.head));
 }
 
 /**
@@ -1828,9 +1828,13 @@ export async function deleteInRepos(name: string, roots: readonly string[]) {
       const canDelete = await deleteHoldingWorktree(root, name);
       if (useProject.getState().project !== project) return undefined;
       if (!canDelete) return skippedRepo;
-      return runOp(tx`Delete branch ${name} (${repoName(root)})`, () => call(commands.vcsDeleteBranch(root, name)), {
-        refresh: false,
-      });
+      return runOp(
+        tx`Delete branch ${name} (${repoName(root)})`,
+        () => call(commands.vcsDeleteBranch(root, name, false)).then((d) => d ?? undefined),
+        {
+          refresh: false,
+        },
+      );
     },
     `Deleted branch ${name}`,
     { undo: tx`restore branch ${name}`, run: (root, deleted) => call(commands.vcsRestoreBranch(root, deleted)) },

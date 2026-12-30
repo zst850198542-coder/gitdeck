@@ -33,7 +33,8 @@ export function logStartupAfterFirstPaint(): void {
   requestAnimationFrame(() =>
     setTimeout(() => {
       markStartup("workbench painted");
-      void commands.logFrontend("info", startupSummary()).catch(() => {});
+      const logFn = (commands as { logFrontend?: (level: string, msg: string) => Promise<unknown> }).logFrontend;
+      if (typeof logFn === "function") void logFn("info", startupSummary()).catch(() => {});
     }),
   );
 }

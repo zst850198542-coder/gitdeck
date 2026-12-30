@@ -346,9 +346,7 @@ function CreatePatchDialog({ origin, onClose }: { origin: PatchOrigin; onClose: 
         const directory = ipcPath(base.trim());
         const patch =
           origin.kind === "shelf"
-            ? await call(
-                commands.vcsShelfPatch(origin.entry.id, origin.path ?? null, baseInput === null ? null : directory),
-              )
+            ? await call(commands.vcsShelfPatch(origin.entry.id, origin.path ?? null))
             : origin.kind === "logChanges"
               ? await createLogChangesPatch(origin.changes, reverse, directory)
               : await call(commands.vcsCreatePatch(origin.kind === "changes" ? null : repo, source!, directory));
@@ -356,7 +354,7 @@ function CreatePatchDialog({ origin, onClose }: { origin: PatchOrigin; onClose: 
           noPatchChanges();
           return false;
         }
-        if (toFile) await call(commands.vcsWritePatch(ipcPath(file.trim()), patch, encoding));
+        if (toFile) await call(commands.vcsWritePatch(ipcPath(file.trim()), patch));
         else await writeClipboardText(patch);
         return true;
       },
@@ -765,8 +763,8 @@ function ApplyPatchDialog({
     const load = async () => {
       await saveAll();
       if (!alive) return;
-      const result = await call(commands.vcsPatchPreview(repo, patch, target, mappings));
-      if (alive) setPreview({ ...result, files: groupPatchFiles(result.files) });
+      const files = await call(commands.vcsPatchPreview(repo, patch));
+      if (alive) setPreview({ files: groupPatchFiles(files), base: null });
     };
     void load().catch((e) => alive && setError(errorMessage(e)));
     return () => {
@@ -1027,7 +1025,7 @@ function ApplyPatchDialog({
       async () => {
         if (mapped) return call(commands.vcsApplyMappedPatch(repo, base ?? null, patch, paths, mapped));
         if (base) return call(commands.vcsApplyProjectPatch(base, patch, paths));
-        const outcome = await call(commands.vcsApplyPatch(repo, patch, paths));
+        const outcome = await call(commands.vcsApplyPatch(repo, patch));
         return { outcome, failures: [], conflictedRepositories: repo ? [repo] : undefined };
       },
       { refresh: false },

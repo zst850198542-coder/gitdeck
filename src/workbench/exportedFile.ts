@@ -76,7 +76,8 @@ export async function openExportedFile(path: string): Promise<void> {
     // Through the server below.
   }
   try {
-    await call(commands.webOpen(await call(commands.webUrl(path)), null));
+    const { openUrl } = await import("@tauri-apps/plugin-opener");
+    await openUrl(await call(commands.webUrl(path)));
   } catch (e) {
     notifications().notify({
       level: "error",

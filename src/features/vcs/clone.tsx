@@ -156,11 +156,12 @@ export function showCloneDialog(initialUrl = "", initialSystem?: "git" | "subver
   }
   const inPage = () =>
     openDialog((close) => <CloneDialog onClose={close} initialUrl={initialUrl} initialSystem={initialSystem} />);
-  if (commandSession() || initialSystem === "subversion") {
+  const openCloneFn = (commands as { windowOpenClone?: typeof commands.windowOpenClone }).windowOpenClone;
+  if (commandSession() || initialSystem === "subversion" || typeof openCloneFn !== "function") {
     inPage();
     return;
   }
-  void call(commands.windowOpenClone(initialUrl || null, windowBackgroundHex())).catch((e: unknown) => {
+  void call(openCloneFn(initialUrl || null, windowBackgroundHex())).catch((e: unknown) => {
     logError("cannot open the Get from VCS window", e);
     inPage();
   });

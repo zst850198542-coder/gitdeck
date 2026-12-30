@@ -32,8 +32,11 @@ export function useLanguages(): Array<{ id: string; name: string }> {
   const [langs, setLangs] = useState<Array<{ id: string; name: string }>>([]);
   useEffect(() => {
     let live = true;
+    const langFn = (commands as { languages?: typeof commands.languages }).languages;
     const languages = isTauri()
-      ? commands.languages()
+      ? typeof langFn === "function"
+        ? langFn()
+        : Promise.resolve([])
       : import("@/editor/core/backend").then(({ docBackend }) => docBackend().languages());
     void languages
       .then(

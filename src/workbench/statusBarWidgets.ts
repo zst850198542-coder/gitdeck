@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import type { MenuItem } from "@/ui";
 import { call, commands } from "@/platform/ipc";
+import { updateSetting } from "@/platform/settingsPatch";
 import { useProject } from "@/platform/project";
 import { useContributions, type StatusItemContribution } from "./contributions";
 
@@ -79,7 +80,7 @@ export function statusBarMenu(
 export async function setStatusWidgetVisible(id: string, visible: boolean): Promise<void> {
   const current = useProject.getState().settings?.appearance?.statusBarWidgets ?? {};
   const next = { ...current, [id]: visible };
-  const settings = await call(commands.settingsSet("global", "appearance.statusBarWidgets", JSON.stringify(next)));
+  const settings = await updateSetting("appearance.statusBarWidgets", next);
   useProject.setState({ settings });
 }
 

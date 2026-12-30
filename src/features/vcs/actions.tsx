@@ -7,6 +7,7 @@ import { lazyFunction } from "@/platform/lazyFunction";
 import { loadSettings, useProject } from "@/platform/project";
 import { projectSession } from "@/platform/projectSession";
 import { call, commands } from "@/platform/ipc";
+import { updateSetting } from "@/platform/settingsPatch";
 import { workflowSettings } from "@/platform/workflowSettings";
 import { whileVcsEnabled } from "@/platform/gitEnabled";
 import { EditorView } from "@codemirror/view";
@@ -875,7 +876,7 @@ export function registerVcsActions(): () => void {
       run: async () => {
         const value = !workflowSettings().vcs.commit.commitAllWhenNothingStaged;
         try {
-          await call(commands.settingsSet("global", "vcs.commit.commitAllWhenNothingStaged", JSON.stringify(value)));
+          await updateSetting("vcs.commit.commitAllWhenNothingStaged", value);
           await loadSettings();
         } catch (error) {
           notifications().notify({

@@ -528,7 +528,7 @@ export function inlineBlame(ctx: EditorDocContext): Extension {
                 : undefined;
               return { lines, ignoreWhitespace };
             },
-            () => call(commands.vcsBlame(ctx.path, doc.toString(), null)),
+            () => call(commands.vcsBlame(ctx.path, null)),
           );
         } catch {
           // Repository removed, unborn HEAD, inaccessible file, etc.: leave the line undecorated.

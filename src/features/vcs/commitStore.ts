@@ -807,7 +807,9 @@ export function installCommitMessages(): () => void {
     latestMessages = NO_COMMIT_MESSAGES;
     applyCommitMessages();
     const repo = repoFor(s);
-    if (!repo || !isTauri()) return;
+    const watchFn = (commands as { vcsWatchCommitMessages?: typeof commands.vcsWatchCommitMessages })
+      .vcsWatchCommitMessages;
+    if (!repo || !isTauri() || typeof watchFn !== "function") return;
     let active = true;
     let pending = true;
     const request = nextRequestId();
@@ -817,7 +819,7 @@ export function installCommitMessages(): () => void {
       syncAppliedCommit();
       applyCommitMessages();
     });
-    void call(commands.vcsWatchCommitMessages(repo, request, channel))
+    void call(watchFn(repo, request, channel))
       .catch(() => undefined)
       .finally(() => {
         pending = false;

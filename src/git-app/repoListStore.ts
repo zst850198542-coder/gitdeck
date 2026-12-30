@@ -19,10 +19,10 @@ const REPOS_KEY = "gitdeck.repos.v1";
 const ACTIVE_KEY = "gitdeck.active.v1";
 
 function normalizePath(raw: string): string {
-  const trimmed = raw.trim();
+  const trimmed = raw.trim().replace(/\\/g, "/");
   if (!trimmed) return "";
   if (trimmed === "/") return "/";
-  return trimmed.replace(/[\\/]+$/, "");
+  return trimmed.replace(/\/+$/, "");
 }
 
 function loadRepos(): RepoItem[] {
@@ -166,14 +166,19 @@ export const useRepoList = create<RepoListState>((set, get) => ({
 
   pickAndAddRepos: async () => {
     if (!isTauri()) return;
-    const selected = await open({
-      directory: true,
-      multiple: true,
-      title: "选择 Git 仓库文件夹",
-    });
-    if (!selected) return;
-    const paths = Array.isArray(selected) ? selected : [selected];
-    await get().addRepos(paths, { switchToFirst: true });
+    try {
+      const selected = await open({
+        directory: true,
+        multiple: true,
+        title: "选择 Git 仓库文件夹",
+      });
+      if (!selected) return;
+      const paths = Array.isArray(selected) ? selected : [selected];
+      await get().addRepos(paths, { switchToFirst: true });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      set({ switchError: `无法打开文件夹选择框：${msg}` });
+    }
   },
 
   importRecentProjects: async () => {

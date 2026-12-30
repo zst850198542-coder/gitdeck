@@ -123,7 +123,7 @@ export async function runBranchRebases(plans: readonly PlannedRebase[], feedback
       const checkout = operation.op === "checkoutRebase" ? operation.plan.base : null;
       // oxlint-disable-next-line no-await-in-loop -- rollbacks replay in reverse order and each checks cancellation first
       await runOp(tx`Rollback (${repo})`, () =>
-        call(commands.vcsRestoreHead(root, state.original.commit, after.commit, state.original.branch, checkout)),
+        call(commands.vcsRestoreHead(root, state.original.commit, after.commit, state.original.branch)),
       );
     }
   };

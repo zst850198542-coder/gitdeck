@@ -6,6 +6,7 @@
 import { onFileOperation, type FileOperation } from "@/platform/fileOps";
 import { tx } from "@/platform/i18n";
 import { call, commands, isTauri } from "@/platform/ipc";
+import { updateSetting } from "@/platform/settingsPatch";
 import { ipcPath, isSameOrInside } from "@/platform/paths";
 import { loadSettings, useProject } from "@/platform/project";
 import { workflowSettings } from "@/platform/workflowSettings";
@@ -34,7 +35,7 @@ function matching(paths: readonly string[], kind: "untracked" | "deleted"): stri
 /** Saves a "Don't ask again" answer to the global settings. */
 export async function rememberSetting(key: string, value: unknown) {
   try {
-    await call(commands.settingsSet("global", key, JSON.stringify(value)));
+    await updateSetting(key, value);
     await loadSettings();
   } catch {
     // keep asking

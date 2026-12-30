@@ -21,11 +21,17 @@ export function toolWindowApplies(tw: ToolWindowContribution, unavailable: Reado
 /** Whether the project holds files with one of `extensions` (no dot) or named one of `names`. */
 export async function projectHasFiles({ extensions = [], names = [] }: { extensions?: string[]; names?: string[] }) {
   if (extensions.length) {
-    const counts = await call(commands.indexFileExtensions());
-    const wanted = new Set(extensions.map((e) => e.toLowerCase()));
-    if (counts.some((c) => c.files > 0 && wanted.has(c.extension.toLowerCase()))) return true;
+    const fn = (commands as { indexFileExtensions?: typeof commands.indexFileExtensions }).indexFileExtensions;
+    if (typeof fn === "function") {
+      const counts = await call(fn());
+      const wanted = new Set(extensions.map((e) => e.toLowerCase()));
+      if (counts.some((c) => c.files > 0 && wanted.has(c.extension.toLowerCase()))) return true;
+    }
   }
-  for (const name of names) if ((await call(commands.findFilesNamed(name))).length) return true;
+  const findFn = (commands as { findFilesNamed?: typeof commands.findFilesNamed }).findFilesNamed;
+  if (typeof findFn === "function") {
+    for (const name of names) if ((await call(findFn(name))).length) return true;
+  }
   return false;
 }
 

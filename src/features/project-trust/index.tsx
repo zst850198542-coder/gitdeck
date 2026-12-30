@@ -272,10 +272,11 @@ async function decide(trusted: boolean) {
   if (cancelIfStale()) return;
   const folder = trusted && pending.folder;
   try {
+    const trustSetFn = (commands as { projectTrustSet?: typeof commands.projectTrustSet }).projectTrustSet;
     if (pending.scope === "local") {
-      await callDesktop("project_trust_set", { path, trusted, folder });
-    } else {
-      await call(commands.projectTrustSet(path, trusted, folder));
+      if (typeof trustSetFn === "function") await callDesktop("project_trust_set", { path, trusted, folder });
+    } else if (typeof trustSetFn === "function") {
+      await call(trustSetFn(path, trusted, folder));
       if (cancelIfStale()) return;
       if (isRemoteRoot(path)) await call(commands.remoteTrustSet(trusted, folder));
       const project = await commands.projectCurrent();
@@ -337,9 +338,11 @@ export function activate(): () => void {
   initializeRemoteTrustMigration();
   const disposers = [
     provideProjectTrustPrompt(async (path, scope, requireTrust, isCurrent) => {
+      const trustFn = (commands as { projectTrustStatus?: typeof commands.projectTrustStatus }).projectTrustStatus;
+      if (typeof trustFn !== "function") return true;
       const status = await (scope === "local"
         ? callDesktop<TrustStatus>("project_trust_status", { path })
-        : call(commands.projectTrustStatus(path)));
+        : call(trustFn(path)));
       if (isCurrent?.() === false) return false;
       if (requireTrust) return status.trusted || promptForTrust(status, scope, true, isCurrent);
       if (scope === "current" && isRemoteRoot(path)) {

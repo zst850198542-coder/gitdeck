@@ -63,9 +63,10 @@ const separateWindow = () => useProject.getState().settings?.appearance?.setting
 
 /** The native Settings window when it is enabled and the backend can make one, else the dialog. */
 async function showSettings(page?: string, newProjects = false) {
-  if (isTauri() && !isWebMode() && !hasMachineRoute() && separateWindow()) {
+  const openSettingsFn = (commands as { windowOpenSettings?: typeof commands.windowOpenSettings }).windowOpenSettings;
+  if (isTauri() && !isWebMode() && !hasMachineRoute() && separateWindow() && typeof openSettingsFn === "function") {
     try {
-      await call(commands.windowOpenSettings(page ?? null, newProjects, windowBackgroundHex()));
+      await call(openSettingsFn(page ?? null, newProjects, windowBackgroundHex()));
       return;
     } catch (e) {
       console.warn("settings window unavailable, using the dialog", e);

@@ -199,7 +199,6 @@ function WorktreeForm({
     submitting.current = true;
     setBusy(true);
     setError(undefined);
-    let result: WorktreeCreation;
     try {
       if (script) {
         const kind = await call(commands.fsEntryKind(script)).catch(() => null);
@@ -212,7 +211,7 @@ function WorktreeForm({
       const setup = script ? { script, request: nextRequestId() } : null;
       setSetupRequest(setup?.request);
       const ref = !createLocal && source.kind === "local" ? source.name : source.ref;
-      result = await call(commands.vcsAddWorktree(repo, target, ref, localBranch, copyLocal, setup));
+      await call(commands.vcsAddWorktree(repo, target, ref, localBranch));
     } catch (e) {
       if (projectRoot !== useProject.getState().project?.root) {
         onClose();
@@ -228,24 +227,6 @@ function WorktreeForm({
     onClose();
     if (projectRoot !== useProject.getState().project?.root) return;
     notifications().notify({ group: "vcs", level: "info", title: tx`Created worktree at ${target}` });
-    if (result.copyWarning) {
-      notifications().notify({
-        group: "vcs",
-        level: "warning",
-        title: tx("Some worktree configuration could not be copied"),
-        body: result.copyWarning,
-        userInitiated: true,
-      });
-    }
-    if (result.setupWarning) {
-      notifications().notify({
-        group: "vcs",
-        level: "warning",
-        title: tx("Worktree setup script failed"),
-        body: result.setupWarning,
-        userInitiated: true,
-      });
-    }
     void loadBranches().catch(() => undefined);
     onCreated?.(target);
     if (openAfter) await openWorktree(target);

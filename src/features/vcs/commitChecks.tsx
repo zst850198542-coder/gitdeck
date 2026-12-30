@@ -28,7 +28,7 @@ import { workingText } from "./commitContents";
 import { analyzeCommit, problemCounts } from "./commitAnalysis";
 import { baseName, effectiveKind, relTo, repoLabel, rootOf, stripSlash } from "./model";
 import { logConsole } from "./ops";
-import { useVcs } from "./store";
+import { repoOf, useVcs } from "./store";
 import { commitTodoRules, todoCheckResult, todosForCommit } from "./commitTodo";
 import { commitTestSelection, runCommitTests } from "./commitTests";
 import { stopPendingPostCommitTests } from "./postCommitChecks";
@@ -260,7 +260,7 @@ async function preparePartialModifications(file: FileStatus, partial: PartialCom
   const project = useProject.getState().project;
   const isCurrent = () => useProject.getState().project === project;
   const [text, current, head] = await Promise.all([
-    call(commands.vcsPreviewPartialCommit(partial)),
+    call(commands.vcsPreviewPartialCommit(repoOf(path) ?? null, partial)),
     workingText(path),
     call(commands.vcsFileAt(path, "HEAD")),
   ]);

@@ -17,7 +17,7 @@ export function fetchIncomingRemotes(repo: string, skipRemotes: string[]): Promi
   const channel = new Channel<string>(() => undefined);
   return trackIncoming(async (request) => {
     const report = await call(
-      commands.vcsRemote(repo, request, { op: "fetch", background: true, report: true, skipRemotes }, channel, null),
+      commands.vcsRemote(repo, request, { op: "fetch", background: true, report: true, skipRemotes }, channel),
     );
     return report && "remotes" in report ? report : null;
   });

@@ -18,7 +18,10 @@ export function keepBehindDialogs(tool: NativeWindow, floating: boolean, child: 
     behind = shown;
     if (shown) hadFocus = child.document.hasFocus();
     const focus = hadFocus;
-    void call(commands.windowToolWindowBehind(tool.label, floating, shown))
+    const fn = (commands as { windowToolWindowBehind?: typeof commands.windowToolWindowBehind })
+      .windowToolWindowBehind;
+    if (typeof fn !== "function") return;
+    void call(fn(tool.label, floating, shown))
       .then(async () => {
         if (!focus || behind !== shown) return;
         const target = shown ? await Window.getByLabel(windowLabel()) : tool;

@@ -23,7 +23,7 @@ export function installIgnoredAdditions() {
     if (operations[repo]) return;
 
     // The saved rule and an immediately preceding git add can both predate the next status refresh.
-    const additions = await call(commands.vcsIgnoredAdditions(path));
+    const additions = await call(commands.vcsIgnoredAdditions(repo, path));
     if (signal.aborted || repoOf(path) !== repo) return;
     const directory = dirName(path) + "/";
     const matches = additions.filter((file) => file.startsWith(directory) && repoOf(file) === repo);
@@ -51,7 +51,7 @@ export function installIgnoredAdditions() {
           label: tx("Unstage"),
           run: () => {
             if (signal.aborted || repoOf(path) !== repo) return;
-            void runOp(title, () => call(commands.vcsUnstageIgnoredAdditions(path, files)));
+            void runOp(title, () => call(commands.vcsUnstageIgnoredAdditions(repo, path, files)));
           },
         },
       ],

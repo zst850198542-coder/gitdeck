@@ -8,6 +8,7 @@ import type { MainToolbarSettings } from "@/bindings";
 import { getAction } from "@/platform/actions";
 import { tx } from "@/platform/i18n";
 import { call, callDesktop, commands, isTauri } from "@/platform/ipc";
+import { updateSetting } from "@/platform/settingsPatch";
 import { isAbsolutePath } from "@/platform/paths";
 import { isRemoteWindow } from "@/platform/remote";
 import { useProject } from "@/platform/project";
@@ -198,7 +199,7 @@ const savedIcons = (): ToolbarIcons => ({ ...useProject.getState().settings?.app
 export async function saveToolbar(layout: ToolbarLayout | null, icons: ToolbarIcons = savedIcons()): Promise<void> {
   if (!isTauri()) return;
   const value = layout && { ...layout, icons };
-  const settings = await call(commands.settingsSet("global", "appearance.mainToolbar", JSON.stringify(value)));
+  const settings = await updateSetting("appearance.mainToolbar", value);
   useProject.setState({ settings });
 }
 

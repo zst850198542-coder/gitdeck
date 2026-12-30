@@ -16,8 +16,10 @@ export function installLocaleSync(): () => void {
     current = value;
     void setLocale(value).then((locale) => {
       // A later switch may have superseded this one while its catalog loaded.
-      if (isTauri() && useI18n.getState().locale === locale)
-        void commands.pluginSetUiLocale(LOCALES[locale].tag).catch(() => {});
+      if (isTauri() && useI18n.getState().locale === locale) {
+        const setUiLocale = (commands as { pluginSetUiLocale?: (tag: string) => Promise<unknown> }).pluginSetUiLocale;
+        if (typeof setUiLocale === "function") void setUiLocale(LOCALES[locale].tag).catch(() => {});
+      }
     });
   };
   const initial = useProject.getState().settings;

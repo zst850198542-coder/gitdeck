@@ -167,12 +167,6 @@ export async function openExternalUrl(url: string, options?: OpenExternalUrlOpti
     window.open(url, "_blank", "noopener");
     return;
   }
-  const parsed = new URL(url);
-  if (guessOs() === "linux" && isWebLink(parsed)) {
-    // The Tauri opener would pass the AppImage's library paths to the system launcher.
-    await call(commands.webOpen(parsed.href, null));
-    return;
-  }
   const { openUrl } = await import("@tauri-apps/plugin-opener");
   await openUrl(url);
 }

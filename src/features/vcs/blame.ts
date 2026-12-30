@@ -567,9 +567,9 @@ class BlameRefresher implements PluginValue {
   }
 
   private async refresh(generation: number) {
-    const { path, text, revision } = this.source;
+    const { path, revision } = this.source;
     const shallow = isShallow(path);
-    const lines = await call(commands.vcsBlame(path, text ?? null, revision ?? null)).catch(() => null);
+    const lines = await call(commands.vcsBlame(path, revision ?? null)).catch(() => null);
     if (!lines || generation !== this.generation || !annotationsShown(this.view)) return;
     closeBlamePopup(this.view);
     this.view.dispatch({ effects: setBlame.of({ lines, shallow }) });
@@ -831,7 +831,7 @@ export async function toggleAnnotations(view: EditorView, path: string, text?: s
   }
   try {
     const shallow = isShallow(path);
-    const lines = await call(commands.vcsBlame(path, text ?? null, revision ?? null));
+    const lines = await call(commands.vcsBlame(path, revision ?? null));
     if (generation !== request?.generation) return;
     // A file Git has no commit of (unversioned, ignored, added) would get an empty column.
     if (revision === undefined && lines.every(isUncommitted)) {

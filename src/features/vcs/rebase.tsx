@@ -268,7 +268,7 @@ function undoLink(repo: string | null, before: string | null, after: string | nu
             const firstNew = (await rewriteHistory(repo, after, before)).at(-1);
             const problem = firstNew && (await protectedHistoryProblem(repo, firstNew.id));
             if (problem) throw new Error(problem);
-            return call(commands.vcsRestoreHead(repo, before, after, null, null));
+            return call(commands.vcsRestoreHead(repo, before, after, null));
           },
           { onError: () => conflictsInstead(repo) },
         ).then((done) => {

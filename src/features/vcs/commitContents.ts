@@ -5,6 +5,7 @@ import { renamedFromPath } from "./changes";
 import { readDiffSide, revisionChangeDiffData, type DiffData } from "./diffInput";
 import { stripSlash } from "./model";
 import { GITLINK_MODE, loadDiffEntries } from "./gitDiffEntries";
+import { repoOf } from "./store";
 
 const normalizeLineEndings = (text: string) => text.replace(/\r\n?/g, "\n");
 
@@ -92,7 +93,7 @@ export async function readCommitFile(file: CommitFile, amend: boolean): Promise<
   if (current.kind !== "text") return current;
   const content = current.text;
   if (!blocks) return { kind: "ready", snapshot: { before, content, revision, text: content } };
-  const prepared = await readSnapshotText(call(commands.vcsPreviewPartialCommit(blocks)));
+  const prepared = await readSnapshotText(call(commands.vcsPreviewPartialCommit(repoOf(path) ?? null, blocks)));
   if (prepared.kind === "unavailable" && isErrorKind(prepared.error, "invalidInput")) {
     throw new Error(tx("Selected changes moved. Review the file and run checks again."), { cause: prepared.error });
   }

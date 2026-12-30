@@ -36,8 +36,10 @@ function load() {
     changed = true;
     show(payload);
   }).catch((e: unknown) => console.warn("cannot follow app icon changes", e));
+  const previewFn = (commands as { appIconPreview?: typeof commands.appIconPreview }).appIconPreview;
+  if (typeof previewFn !== "function") return;
   // `async` turns a missing command (a partial test mock) into a rejection, not a render error.
-  void (async () => commands.appIconPreview())().then(
+  void (async () => previewFn())().then(
     (png) => changed || show(png && `data:image/png;base64,${png}`),
     (e: unknown) => console.warn("cannot read the app icon", e),
   );

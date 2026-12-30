@@ -204,10 +204,11 @@ async function runCheck() {
         userInitiated: true,
       });
     } else if (!r.update) {
-      const info = await commands.appBuildInfo();
+      const infoFn = (commands as { appBuildInfo?: typeof commands.appBuildInfo }).appBuildInfo;
+      const version = typeof infoFn === "function" ? (await infoFn()).version : "0.1.0";
       notifications().notify({
         level: "info",
-        title: t("app.update.none", { version: info.version }),
+        title: t("app.update.none", { version }),
         key: UPDATE_KEY,
         userInitiated: true,
       });

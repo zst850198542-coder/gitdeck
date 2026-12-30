@@ -1,5 +1,4 @@
 import { invoke } from "@tauri-apps/api/core";
-import { commands } from "@/platform/ipc";
 import { guessOs } from "@/platform/platformInfo";
 
 /**
@@ -73,7 +72,10 @@ interface Deps {
 /** Installs the handlers on macOS and Windows (no-op elsewhere); returns the uninstall function. */
 export function installWindowDrag({
   enabled = guessOs() === "macos" || guessOs() === "windows",
-  start = () => commands.windowStartDrag(),
+  start = () =>
+    import("@tauri-apps/api/window")
+      .then(({ getCurrentWindow }) => getCurrentWindow().startDragging())
+      .catch(() => {}),
   toggleMaximize = () => invoke("plugin:window|internal_toggle_maximize").catch(() => {}),
   startOnMove = guessOs() === "windows",
   isFullscreen = () => false,

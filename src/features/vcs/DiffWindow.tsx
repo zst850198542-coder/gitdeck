@@ -374,12 +374,13 @@ export function installDiffEditorHost(): () => void {
 /** Opens one diff in a window of this project window; without desktop windows, `fallback` runs instead.
  * Resolves once the window is on its way (the caller may dismiss a diff dialog it replaces). */
 export async function showDiffWindow(data: DiffData, fallback: () => void): Promise<boolean> {
-  if (!isTauri() || hasMachineRoute()) {
+  const openDiffFn = (commands as { windowOpenDiff?: typeof commands.windowOpenDiff }).windowOpenDiff;
+  if (!isTauri() || hasMachineRoute() || typeof openDiffFn !== "function") {
     fallback();
     return true;
   }
   return toDiffLaunch(data)
-    .then((launch) => call(commands.windowOpenDiff(launch, windowBackgroundHex())))
+    .then((launch) => call(openDiffFn(launch, windowBackgroundHex())))
     .then(() => true)
     .catch((error) => {
       showError(tx("Cannot show diff in a new window"), error instanceof Error ? error.message : String(error));

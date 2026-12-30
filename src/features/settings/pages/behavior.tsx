@@ -692,7 +692,12 @@ function useProjectHasImage(enabled: boolean): boolean | null | undefined {
     let live = true;
     const know = (has: boolean | null) =>
       live && useSettingsDialog.setState((s) => ({ projectHas: { ...s.projectHas, [BACKGROUND_IMAGE]: has } }));
-    call(commands.settingsProjectHas(BACKGROUND_IMAGE)).then(know, (e: unknown) => {
+    const hasFn = (commands as { settingsProjectHas?: typeof commands.settingsProjectHas }).settingsProjectHas;
+    if (typeof hasFn !== "function") {
+      know(false);
+      return;
+    }
+    call(hasFn(BACKGROUND_IMAGE)).then(know, (e: unknown) => {
       console.warn("cannot read the project's settings", e);
       know(null);
     });

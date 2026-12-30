@@ -47,9 +47,7 @@ function PatchDiffDialog({
     const load = async () => {
       await Promise.resolve();
       if (!active) return;
-      const diff = await call(
-        commands.vcsPatchFileDiff(request.repo, request.base, request.patch, file, request.mappings),
-      );
+      const diff = await call(commands.vcsPatchFileDiff(request.repo, request.patch, file));
       if (active) setResult({ file, diff });
     };
     void load().catch((error) => active && setResult({ file, error: errorMessage(error) }));

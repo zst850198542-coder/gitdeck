@@ -126,13 +126,22 @@ export function installBackendChangelists(): () => void {
   const run = async () => {
     const { status, root, roots, kinds, statusLoaded } = useVcs.getState();
     const backendRoots = roots.filter((r) => reconciled(kinds[r]));
-    if (!root || !statusLoaded || !backendRoots.length || !useChangelists.getState().loaded || !isTauri()) {
+    const listFn = (commands as { vcsBackendChangelists?: typeof commands.vcsBackendChangelists })
+      .vcsBackendChangelists;
+    if (
+      !root ||
+      !statusLoaded ||
+      !backendRoots.length ||
+      !useChangelists.getState().loaded ||
+      !isTauri() ||
+      typeof listFn !== "function"
+    ) {
       previous = null;
       seen = new Set();
       return;
     }
     const fetched = await Promise.all(
-      backendRoots.map(async (r) => ({ root: r, lists: (await call(commands.vcsBackendChangelists(r))) ?? [] })),
+      backendRoots.map(async (r) => ({ root: r, lists: (await call(listFn(r))) ?? [] })),
     );
     if (disposed || useVcs.getState().root !== root) return;
     const actual = new Map<string, string>();

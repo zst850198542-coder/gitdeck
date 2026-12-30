@@ -7,6 +7,7 @@ import { useState, useSyncExternalStore, type ReactNode, type RefObject } from "
 import type { RunConfig } from "@/bindings";
 import { executeAction, useRunningActions } from "@/platform/actions";
 import { call, commands, isTauri } from "@/platform/ipc";
+import { updateSetting } from "@/platform/settingsPatch";
 import { tx } from "@/platform/i18n";
 import { loadSettings, useProject } from "@/platform/project";
 import { useTodoSettings } from "@/platform/todo";
@@ -35,7 +36,7 @@ type CommitCheck =
 async function setCheck(key: CommitCheck, value: boolean) {
   if (!isTauri()) return;
   try {
-    await call(commands.settingsSet("global", `vcs.commit.${key}`, JSON.stringify(value)));
+    await updateSetting(`vcs.commit.${key}`, value);
     await loadSettings();
   } catch {
     // keep the previous value
@@ -48,7 +49,7 @@ async function setContributedCheck(key: string, on: boolean) {
   if (on) off.delete(key);
   else off.add(key);
   try {
-    await call(commands.settingsSet("global", "vcs.commit.disabledPluginChecks", JSON.stringify([...off].sort())));
+    await updateSetting("vcs.commit.disabledPluginChecks", [...off].sort());
     await loadSettings();
   } catch {
     // keep the previous value

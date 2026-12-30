@@ -14,7 +14,8 @@ export function installAppearanceSync(): () => void {
     const value = currentAppearance();
     if (value === sent) return;
     sent = value;
-    void commands.pluginSetUiAppearance(value).catch(() => {});
+    const setUiAppearance = (commands as { pluginSetUiAppearance?: (v: Appearance) => Promise<unknown> }).pluginSetUiAppearance;
+    if (typeof setUiAppearance === "function") void setUiAppearance(value).catch(() => {});
   };
   sync();
   return subscribeTheme(sync);

@@ -34,7 +34,8 @@ export function startSettingsWarnings(): () => void {
   let disposed = false;
   let unsubscribe: (() => void) | undefined;
   const check = async () => {
-    const warnings = await call(commands.settingsTakeWarnings()).catch(() => []);
+    const warnFn = (commands as { settingsTakeWarnings?: typeof commands.settingsTakeWarnings }).settingsTakeWarnings;
+  const warnings = typeof warnFn === "function" ? await call(warnFn()).catch(() => []) : [];
     if (!disposed) warnings.forEach(showWarning);
   };
   void Promise.allSettled([ideEventsReady(), startupLaunchHandled()]).then(() => {

@@ -130,8 +130,14 @@ export const ipcBackend: DocBackend = {
   highlights: (doc) => call(commands.docHighlights(doc)),
   scriptRanges: (doc) => call(commands.docScriptRanges(doc)),
   selectionRanges: (doc, offset) => call(commands.docSelectionRanges(doc, offset)),
-  languages: () => commands.languages(),
-  languageOf: (path, firstLine) => call(commands.docLanguage(path, firstLine ?? null)),
+  languages: () => {
+    const fn = (commands as { languages?: typeof commands.languages }).languages;
+    return typeof fn === "function" ? fn() : Promise.resolve([]);
+  },
+  languageOf: (path, firstLine) => {
+    const fn = (commands as { docLanguage?: typeof commands.docLanguage }).docLanguage;
+    return typeof fn === "function" ? call(fn(path, firstLine ?? null)) : Promise.resolve("plaintext");
+  },
   onPatched: (h) => onIdeEvent("docPatched", (e) => h(e)),
   onDirty: (h) => onIdeEvent("docDirty", (e) => h(e)),
   onFsChanged: (h) => onIdeEvent("fsChanged", (e) => h(e)),
@@ -824,9 +830,38 @@ export function createMemoryBackend(files: Record<string, string> = {}): MemoryB
   return backend;
 }
 
+function createReadOnlyDiskBackend(): DocBackend {
+  const mem = createMemoryBackend();
+  return {
+    ...mem,
+    async open(path) {
+      const text = await call(commands.fsReadText(path));
+      mem.files.set(path, text);
+      const opened = await mem.open(path);
+      const doc = mem.docs.get(opened.id);
+      if (doc) {
+        doc.readOnly = true;
+        doc.text = text;
+        doc.saved = text;
+      }
+      return { ...opened, text, readOnly: true };
+    },
+    isMissing: (path) =>
+      call(commands.fsEntryKind(path)).then(
+        (kind) => kind === null,
+        (e: unknown) => e instanceof IpcError && e.kind === "notFound",
+      ),
+  };
+}
+
 let current: DocBackend | null = null;
 
-/** The backend in use: IPC inside Tauri, in-memory in a plain browser. */
+/** The backend in use: IPC when doc commands exist, disk read-only fallback in GitDeck, in-memory in browser. */
 export function docBackend(): DocBackend {
-  return (current ??= isTauri() ? ipcBackend : createMemoryBackend());
+  if (!current) {
+    if (!isTauri()) current = createMemoryBackend();
+    else if (typeof (commands as { docOpen?: unknown }).docOpen === "function") current = ipcBackend;
+    else current = createReadOnlyDiskBackend();
+  }
+  return current;
 }

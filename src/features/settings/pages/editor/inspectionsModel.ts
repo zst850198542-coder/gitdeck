@@ -595,8 +595,9 @@ export function cachedInspectionLanguages(): LanguageServers[] {
 
 export async function loadInspectionLanguages(): Promise<LanguageServers[]> {
   if (languagesCache) return languagesCache;
-  if (!isTauri()) return [];
-  const list = await commands.languages();
+  const fn = (commands as { languages?: typeof commands.languages }).languages;
+  if (!isTauri() || typeof fn !== "function") return [];
+  const list = await fn();
   languagesCache = list.map((l) => ({ name: l.name, servers: l.languageServers ?? [] }));
   return languagesCache;
 }

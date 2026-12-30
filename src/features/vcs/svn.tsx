@@ -37,7 +37,7 @@ export async function createSvnLine(repo: string | null) {
   });
   if (!r) return;
   const line = svnLineName(r.value);
-  await runOp(tx`Create ${line}`, () => call(commands.vcsCheckout(repo, line, true, null, null)), {
+  await runOp(tx`Create ${line}`, () => call(commands.vcsCheckout(repo, line, true, null)), {
     success: tx`Created and switched to ${line}`,
   });
 }

@@ -5,6 +5,7 @@
  */
 import { create } from "zustand";
 import { call, commands } from "@/platform/ipc";
+import { updateSetting } from "@/platform/settingsPatch";
 import { normalizeSvnUrl } from "./svnUrls";
 
 /** Where the Browse Subversion Repository dialog of earlier versions kept its locations. */
@@ -41,7 +42,7 @@ function readLegacy(): string[] {
 }
 
 async function save(key: "checkoutUrls" | "typedUrls", urls: readonly string[]) {
-  await call(commands.settingsSet("global", `vcs.svn.${key}`, JSON.stringify(urls)));
+  await updateSetting(`vcs.svn.${key}`, urls);
 }
 
 let loading: Promise<void> | null = null;

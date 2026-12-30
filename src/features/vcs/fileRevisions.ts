@@ -77,7 +77,7 @@ export async function showCurrentRevision(path: string | null | undefined) {
   let lines;
   try {
     const text = state ? state.doc.toString() : (await call(commands.docSnapshot(cursor!.doc))).text;
-    lines = await call(commands.vcsBlame(path, text, null));
+    lines = await call(commands.vcsBlame(path, null));
   } catch (e) {
     notifications().notify({
       group: "vcs",

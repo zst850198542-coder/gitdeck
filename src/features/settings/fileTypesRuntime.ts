@@ -27,9 +27,9 @@ let languages: LanguageInfo[] | null = null;
 let loading: Promise<LanguageInfo[]> | null = null;
 
 function loadLanguages(): Promise<LanguageInfo[]> {
-  if (!isTauri()) return Promise.resolve([]);
-  return (loading ??= commands
-    .languages()
+  const fn = (commands as { languages?: typeof commands.languages }).languages;
+  if (!isTauri() || typeof fn !== "function") return Promise.resolve([]);
+  return (loading ??= fn()
     .then(
       (list) => (languages = withCustomFileTypes(list, customFileTypes()).sort((a, b) => a.name.localeCompare(b.name))),
     )

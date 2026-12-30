@@ -7,6 +7,7 @@ import { create } from "zustand";
 import { executeAction, overrideActions } from "@/platform/actions";
 import { setContext } from "@/platform/context";
 import { call, commands, isTauri, type DeploymentSettings, type Settings } from "@/platform/ipc";
+import { updateSetting } from "@/platform/settingsPatch";
 import {
   validateDeployment,
   type DeploymentServerValid,
@@ -580,7 +581,7 @@ export interface PersistDeps {
 }
 
 const defaultDeps = (): PersistDeps => ({
-  set: (scope, key, json) => call(commands.settingsSet(scope, key, json)),
+  set: (_scope, key, json) => updateSetting(key, JSON.parse(json) as unknown),
   setSecret: (id, secret, save) => commands.sshSetSecret(id, secret, save),
   deploymentLayers: async () => (await call(commands.settingsDeploymentLayers())).map(deploymentBase),
   reload: loadSettings,

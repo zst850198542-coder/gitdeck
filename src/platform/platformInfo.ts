@@ -52,7 +52,9 @@ export const usePlatform = create<PlatformInfo>(() => {
 export async function loadPlatformInfo() {
   if (!isTauri()) return;
   try {
-    const info = await commands.appInfo();
+    const appInfo = (commands as { appInfo?: typeof commands.appInfo }).appInfo;
+    if (typeof appInfo !== "function") return;
+    const info = await appInfo();
     const web = isWebMode();
     usePlatform.setState({
       os: info.platform,
