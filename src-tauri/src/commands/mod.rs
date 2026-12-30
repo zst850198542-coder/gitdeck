@@ -17,6 +17,7 @@ pub fn builder() -> Builder<Wry> {
         core::settings_get_global,
         core::settings_set,
         core::recent_projects,
+        core::recent_jetbrains_projects,
         core::cancel_request,
         core::fs_probe,
         core::fs_entry_kind,

@@ -85,6 +85,157 @@ pub fn recent_projects(host: State<'_, Arc<GitHost>>) -> Vec<RecentProject> {
     host.recent_projects()
 }
 
+fn decode_xml_entities(input: &str) -> String {
+    input
+        .replace("&amp;", "&")
+        .replace("&quot;", "\"")
+        .replace("&apos;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+}
+
+fn jetbrains_config_roots() -> Vec<PathBuf> {
+    let mut roots = Vec::new();
+    if let Some(cfg) = dirs::config_dir() {
+        roots.push(cfg.join("JetBrains"));
+    }
+    if let Some(home) = dirs::home_dir() {
+        let mac = home.join("Library/Application Support/JetBrains");
+        if mac.is_dir() && !roots.contains(&mac) {
+            roots.push(mac);
+        }
+        let linux = home.join(".config/JetBrains");
+        if linux.is_dir() && !roots.contains(&linux) {
+            roots.push(linux);
+        }
+    }
+    roots
+}
+
+fn parse_jetbrains_recent_xml(xml: &str, home: Option<&std::path::Path>) -> Vec<(String, u64)> {
+    let home_str = home.map(|p| p.to_string_lossy().replace('\\', "/"));
+    let mut out = Vec::new();
+    let mut rest = xml;
+    while let Some(pos) = rest.find("<entry key=\"") {
+        let after = &rest[pos + "<entry key=\"".len()..];
+        let Some(end_key) = after.find('"') else { break };
+        let raw_key = decode_xml_entities(&after[..end_key]);
+        let after_key = &after[end_key + 1..];
+
+        // Distinguish self-closing `<entry key="..." />` from `<entry key="...">...</entry>`.
+        let Some(tag_end) = after_key.find('>') else { break };
+        let self_closing = after_key[..tag_end].trim_end().ends_with('/');
+        let (block, next_rest) = if self_closing {
+            ("", &after_key[tag_end + 1..])
+        } else {
+            let body = &after_key[tag_end + 1..];
+            match body.find("</entry>") {
+                Some(close) => (&body[..close], &body[close + "</entry>".len()..]),
+                None => (body, ""),
+            }
+        };
+
+        let read_ts = |name: &str| -> u64 {
+            let marker = format!("name=\"{name}\" value=\"");
+            let Some(tp) = block.find(&marker) else { return 0 };
+            let t_after = &block[tp + marker.len()..];
+            let Some(t_end) = t_after.find('"') else { return 0 };
+            t_after[..t_end].parse::<u64>().unwrap_or(0)
+        };
+        let ts = {
+            let act = read_ts("activationTimestamp");
+            if act > 0 { act } else { read_ts("projectOpenTimestamp") }
+        };
+
+        let mut resolved = raw_key.replace('\\', "/");
+        if let Some(ref h) = home_str {
+            resolved = resolved.replace("$USER_HOME$", h.trim_end_matches('/'));
+        }
+        if !resolved.contains('$') {
+            let cleaned = resolved.trim().trim_end_matches('/').to_owned();
+            if !cleaned.is_empty() {
+                out.push((cleaned, ts));
+            }
+        }
+        rest = next_rest;
+    }
+    out
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn recent_jetbrains_projects(host: State<'_, Arc<GitHost>>) -> IdeResult<Vec<RecentProject>> {
+    let h = host.inner().clone();
+    h.blocking(move || {
+        let home = dirs::home_dir();
+        let mut by_path: std::collections::HashMap<String, (String, u64)> = std::collections::HashMap::new();
+        for base in jetbrains_config_roots() {
+            let Ok(entries) = std::fs::read_dir(&base) else { continue };
+            for entry in entries.flatten() {
+                let dir_name = entry.file_name().to_string_lossy().into_owned();
+                if dir_name.ends_with("-backup") {
+                    continue;
+                }
+                let xml_path = entry.path().join("options/recentProjects.xml");
+                let Ok(xml) = std::fs::read_to_string(&xml_path) else { continue };
+                for (path, ts) in parse_jetbrains_recent_xml(&xml, home.as_deref()) {
+                    let key = if cfg!(windows) { path.to_lowercase() } else { path.clone() };
+                    by_path
+                        .entry(key)
+                        .and_modify(|(_, prev_ts)| {
+                            if ts > *prev_ts {
+                                *prev_ts = ts;
+                            }
+                        })
+                        .or_insert((path, ts));
+                }
+            }
+        }
+        let mut by_root: std::collections::HashMap<String, (RecentProject, u64)> = std::collections::HashMap::new();
+        for (_, (path_str, ts)) in by_path {
+            let p = PathBuf::from(&path_str);
+            if !p.is_dir() {
+                continue;
+            }
+            let Some(repo) = ide_vcs::Repo::discover(&p).ok().flatten() else {
+                continue;
+            };
+            let root = repo.root().to_path_buf();
+            let root_key = root.to_string_lossy().replace('\\', "/");
+            let root_key = if cfg!(windows) { root_key.to_lowercase() } else { root_key };
+            if let Some((existing, prev_ts)) = by_root.get_mut(&root_key) {
+                if ts > *prev_ts {
+                    *prev_ts = ts;
+                    existing.opened_at_ms = (ts > 0).then_some(ts);
+                }
+                continue;
+            }
+            let name = root.file_name().unwrap_or_default().to_string_lossy().into_owned();
+            let branch = repo
+                .head()
+                .ok()
+                .and_then(|(b, sha)| b.or_else(|| sha.map(|s| s.chars().take(7).collect())));
+            by_root.insert(
+                root_key,
+                (
+                    RecentProject {
+                        path: root.into(),
+                        name,
+                        opened_at_ms: (ts > 0).then_some(ts),
+                        branch,
+                        missing: false,
+                    },
+                    ts,
+                ),
+            );
+        }
+        let mut found: Vec<(RecentProject, u64)> = by_root.into_values().collect();
+        found.sort_by(|a, b| b.1.cmp(&a.1));
+        Ok(found.into_iter().map(|(item, _)| item).collect())
+    })
+    .await
+}
+
 #[tauri::command]
 #[specta::specta]
 pub fn cancel_request(host: State<'_, Arc<GitHost>>, id: RequestId) {

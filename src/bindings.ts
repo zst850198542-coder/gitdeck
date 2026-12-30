@@ -21,6 +21,7 @@ export const commands = {
 	settingsGetGlobal: () => __TAURI_INVOKE<Settings_Serialize>("settings_get_global"),
 	settingsSet: (settings: Settings_Deserialize) => typedError<null, IdeError>(__TAURI_INVOKE("settings_set", { settings })),
 	recentProjects: () => __TAURI_INVOKE<RecentProject[]>("recent_projects"),
+	recentJetbrainsProjects: () => typedError<RecentProject[], IdeError>(__TAURI_INVOKE("recent_jetbrains_projects")),
 	cancelRequest: (id: RequestId) => __TAURI_INVOKE<void>("cancel_request", { id }),
 	fsProbe: (path: string) => __TAURI_INVOKE<FsProbe>("fs_probe", { path }),
 	fsEntryKind: (path: string) => __TAURI_INVOKE<string | null>("fs_entry_kind", { path }),

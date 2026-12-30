@@ -185,17 +185,23 @@ export const useRepoList = create<RepoListState>((set, get) => ({
   importRecentProjects: async (options) => {
     if (!isTauri()) return 0;
     try {
-      const recents = await commands.recentProjects();
-      const paths = recents
-        .filter((r) => !r.missing && typeof r.path === "string")
-        .map((r) => r.path);
+      const [recents, jbRes] = await Promise.all([
+        commands.recentProjects().catch(() => []),
+        commands.recentJetbrainsProjects().catch(() => ({ status: "ok" as const, data: [] })),
+      ]);
+      const localPaths = recents.filter((r) => !r.missing && typeof r.path === "string").map((r) => r.path);
+      const jbPaths =
+        jbRes.status === "ok"
+          ? jbRes.data.filter((r) => !r.missing && typeof r.path === "string").map((r) => r.path)
+          : [];
+      const paths = [...new Set([...localPaths, ...jbPaths].map(normalizePath).filter(Boolean))];
       if (!paths.length) {
         if (!options?.silent) {
           notifications().notify({
             group: "vcs",
             level: "info",
             title: "暂无可导入的最近项目",
-            body: "请先通过「+」添加本地 Git 仓库；这里仅记录 GitDeck 曾经打开过的项目。",
+            body: "未在 GitDeck 或 JetBrains 最近记录中找到本地 Git 仓库，请点击「+」手动添加。",
             userInitiated: true,
           });
         }
@@ -209,8 +215,8 @@ export const useRepoList = create<RepoListState>((set, get) => ({
           title: added > 0 ? `已导入 ${added} 个最近项目` : "没有新的最近项目",
           body:
             added > 0
-              ? undefined
-              : `GitDeck 记录的 ${paths.length} 个最近项目均已在列表中。如需导入更多，请点击「+」选择本地文件夹。`,
+              ? `已扫描 GitDeck (${localPaths.length}) 与 JetBrains (${jbPaths.length}) 的最近 Git 仓库。`
+              : `共发现 ${paths.length} 个最近项目，均已在列表中。`,
           userInitiated: true,
         });
       }
@@ -222,8 +228,36 @@ export const useRepoList = create<RepoListState>((set, get) => ({
   },
 
   importJetbrainsProjects: async () => {
-    set({ switchError: "JetBrains recentProjects.xml 导入尚未在 GitDeck v0.1 后端接入，请使用「添加本地仓库」或「导入最近项目」。" });
-    return 0;
+    if (!isTauri()) return 0;
+    try {
+      const items = await call(commands.recentJetbrainsProjects());
+      const paths = items.filter((r) => !r.missing && typeof r.path === "string").map((r) => r.path);
+      if (!paths.length) {
+        notifications().notify({
+          group: "vcs",
+          level: "info",
+          title: "未找到 JetBrains 最近 Git 项目",
+          body: "未在本机 JetBrains 配置的 recentProjects.xml 中发现存在的 Git 仓库。",
+          userInitiated: true,
+        });
+        return 0;
+      }
+      const added = await get().addRepos(paths, { switchToFirst: !get().activePath });
+      notifications().notify({
+        group: "vcs",
+        level: "info",
+        title: added > 0 ? `已从 JetBrains 导入 ${added} 个项目` : "没有新的 JetBrains 项目",
+        body:
+          added > 0
+            ? `共识别到 ${paths.length} 个存在的 Git 仓库。`
+            : `JetBrains 的 ${paths.length} 个 Git 仓库均已在列表中。`,
+        userInitiated: true,
+      });
+      return added;
+    } catch (e) {
+      set({ switchError: e instanceof Error ? e.message : String(e) });
+      return 0;
+    }
   },
 
   removeRepo: async (rawPath) => {
