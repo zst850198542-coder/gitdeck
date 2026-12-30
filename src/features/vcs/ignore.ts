@@ -1,7 +1,6 @@
 /** Project-host ignore writes; shared by the project menu and Find Action. */
 import type { IgnoreDestination } from "@/bindings";
 import { call, commands } from "@/platform/ipc";
-import { reloadAll } from "@/features/project-tree/store";
 import { editorService, notifications } from "@/workbench/contributions";
 import { runOp } from "./ops";
 import { refreshNow } from "./store";
@@ -14,7 +13,7 @@ export async function addToIgnore(paths: string[], destination: IgnoreDestinatio
     { refresh: false },
   );
   // Also refresh after a partial failure in a multi-repository selection.
-  await Promise.all([refreshNow(), reloadAll()]);
+  await refreshNow();
   if (changed && !changed.length) {
     // Existing rules already cover the selection (e.g. a `_*/` directory pattern).
     notifications().notify({ group: "vcs", level: "info", title: "Already ignored" });

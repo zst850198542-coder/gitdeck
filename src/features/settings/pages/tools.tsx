@@ -20,7 +20,7 @@ import {
 } from "@/platform/workflowSettings";
 import { Button, Checkbox, IconButton, Input, Menu, type SelectOption, T } from "@/ui";
 import { FormGroup, NumberInput, Row, SearchLabel, Section, Select, SettingSelect, Toggle } from "../components/Form";
-import { useLabelMatch, usePageContext, useSetting, useSettingsFormFor } from "../components/context";
+import { useLabelMatch, useSetting } from "../components/context";
 import { selectPage, setQuery } from "../model/staging";
 import { MirrorPrefixRow } from "./DownloadSources";
 import { ReadAloudVoice } from "./ReadAloudVoice";
@@ -32,7 +32,6 @@ import { tx } from "@/platform/i18n";
 import { DEFAULT_WORKFLOW, TERMINAL_MAX_FPS_OPTIONS } from "@/platform/workflowSettings";
 import { AGENT_IDLE_RELEASE_LIMITS } from "@/platform/agentSettings";
 import { DEFAULT_SETTINGS } from "../model/schema";
-import { updateWebSettings, useWebSettings } from "@/features/web/settings";
 
 export const TOOLS_GROUP = "Tools";
 
@@ -896,14 +895,7 @@ const dictationOptions: OptionSpec[] = import.meta.env.VITE_OPENIDEA_PHONE
     ];
 
 function BrowserPopupOption() {
-  const page = usePageContext();
-  const form = useSettingsFormFor(page.pageId, page.scope);
-  const saved = useWebSettings((s) => s.showBrowserPopup);
-  const popup = form.useExternal("showBrowserPopup", saved, async (value) => {
-    updateWebSettings({ showBrowserPopup: value });
-    return value;
-  });
-  return <Toggle label="Show browser popup in the editor" checked={popup.value} onChange={popup.set} />;
+  return null;
 }
 
 export const TOOLS_PAGES: PageSpec[] = [

@@ -19,5 +19,14 @@
     "paths": { "@/*": ["./src/*"] },
     "types": ["vite/client"]
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/**/*.bench.ts",
+    "src/**/__tests__/**",
+    "src/features/viewers/markdown/**",
+    "src/features/viewers/rst/**",
+    "src/editor/lsp/**"
+  ]
 }

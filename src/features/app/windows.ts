@@ -166,23 +166,7 @@ async function openProjectWindow(path: string, newWindow: boolean, files: readon
 }
 
 /** The phone has one window: a project opens in it, as a recent project does there. */
-async function openOnPhone(path: string, files: readonly string[]): Promise<void> {
-  if (useProject.getState().project?.root === path) return openInEditor(files);
-  const { openPhoneProject, switchPhoneProject } = await import("@/phone/project");
-  const switching = switchPhoneProject(path);
-  if (switching) {
-    if (await switching) await openInEditor(files);
-    return;
-  }
-  if (!(await confirmLeaveProject(false))) return;
-  try {
-    const next = await openPhoneProject(path);
-    useProject.setState({ project: next, settings: next.settings, lightEdit: false });
-  } catch (e) {
-    maybeEditorService()?.cancelClose?.();
-    openFailed(path, e);
-    return;
-  }
+async function openOnPhone(_path: string, files: readonly string[]): Promise<void> {
   await openInEditor(files);
 }
 

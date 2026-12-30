@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import clsx from "clsx";
-import { RgbColorPicker, RgbaColorPicker } from "react-colorful";
 import { useTx } from "@/platform/i18n";
 import { Button, IconButton } from "./Button";
 import { Popup, type PopupAnchor } from "./Popup";
@@ -169,19 +168,15 @@ export function ColorPicker({
         }}
       >
         <div className={styles.pickerArea}>
-          {opaque ? (
-            <RgbColorPicker
-              className={styles.control}
-              color={{ r: value[0], g: value[1], b: value[2] }}
-              onChange={({ r, g, b }) => update([r, g, b, 1])}
-            />
-          ) : (
-            <RgbaColorPicker
-              className={styles.control}
-              color={{ r: value[0], g: value[1], b: value[2], a: value[3] }}
-              onChange={({ r, g, b, a }) => update([r, g, b, a])}
-            />
-          )}
+          <input
+            type="color"
+            className={styles.control}
+            value={toHex6(value)}
+            onChange={(e) => {
+              const next = fromOpaqueHex(e.target.value);
+              if (next) update([next[0], next[1], next[2], opaque ? 1 : value[3]]);
+            }}
+          />
           <div className={styles.sampleRow}>
             <IconButton
               icon="eyedropper"

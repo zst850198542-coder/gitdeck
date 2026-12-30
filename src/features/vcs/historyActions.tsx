@@ -1,8 +1,7 @@
 import { writeClipboardText } from "@/platform/clipboard";
 import { gateByVcsKind } from "./vcsKind";
-import { useBookmarkPopups } from "@/features/search/bookmarks/store";
-import { commitBookmarkPath, parseCommitBookmark } from "./logBookmarks";
 import { canApplyCommits, commitKey, commitRepo } from "./multiRoot";
+import { parseCommitBookmark } from "./logBookmarks";
 /**
  * Actions for operations in progress, Git Log commits, change lists, the shelf
  * and patches (ids are bound in keymaps/intellij-macos.ts where IDEA binds them).
@@ -669,19 +668,6 @@ export function registerHistoryActions(): () => void {
       hidden: true,
       keymap: true,
       run: withCommit(toggleCommitBookmark, true),
-    },
-    {
-      id: "vcs.log.toggleBookmarkWithMnemonic",
-      title: "Toggle Commit Bookmark with Mnemonic",
-      category: "Git Log",
-      when: "vcsAvailable || projectOpen || vcsLogFocus",
-      keyWhen: IN_COMMITS,
-      hidden: true,
-      keymap: true,
-      run: withCommit(
-        (c) => useBookmarkPopups.setState({ chooser: { path: commitBookmarkPath(c), line: 0, text: c.summary } }),
-        true,
-      ),
     },
     {
       id: "vcs.log.newTag",

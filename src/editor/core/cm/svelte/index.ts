@@ -15,7 +15,7 @@ import {
   type SyntaxNodeRef,
   type Tree,
 } from "@lezer/common";
-import { lessLanguage } from "@codemirror/lang-less";
+import { cssLanguage } from "@codemirror/lang-css";
 import { componentTagNames } from "../customTags";
 import { HTML_SCRIPT_TYPES, HTML_STYLE_ATTRIBUTE } from "../htmlScripts";
 import { sassParser } from "../sassParser";
@@ -35,7 +35,7 @@ const markup = html({
     },
     ...HTML_SCRIPT_TYPES,
     { tag: "style", attrs: (a) => a.lang === "scss" || a.lang === "sass", parser: sassParser },
-    { tag: "style", attrs: (a) => a.lang === "less", parser: lessLanguage.parser },
+    { tag: "style", attrs: (a) => a.lang === "less", parser: cssLanguage.parser },
   ],
 });
 const htmlParser = (markup.language as LRLanguage).parser;

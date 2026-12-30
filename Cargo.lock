@@ -1725,7 +1725,7 @@ dependencies = [
  "blake3",
  "dirs 6.0.0",
  "dunce",
- "ide-command",
+ "encoding_rs",
  "ide-core",
  "ide-vcs",
  "ide-vfs",
@@ -1744,6 +1744,7 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "uuid",
 ]
 
 [[package]]

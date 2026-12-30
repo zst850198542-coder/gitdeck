@@ -34,8 +34,6 @@ import {
 } from "./store";
 import { chooseLogCommit } from "./CommitChooser";
 import { presentLogGraph } from "./logPresentation";
-import { toggleBookmark, updateBookmarks, useBookmarks } from "@/features/search/bookmarks/store";
-import { commitBookmarkPath, parseCommitBookmark } from "./logBookmarks";
 import { authorLabel, baseName, stripSlash } from "./model";
 import { chooseRepositoryRevision } from "./RevisionChooser";
 import { expandLogAuthors, fetchLogUsers, forgetLogUsers } from "./log/logUsers";
@@ -752,32 +750,7 @@ export function installGitLog(): () => void {
   restoreLogSession(useVcs.getState().root);
   const unsubscribeLog = useGitLog.subscribe(() => saveLogSession(useVcs.getState().root));
   const unsubscribeOptions = useLogOptions.subscribe(() => saveLogSession(useVcs.getState().root));
-  const migratedBookmarks = new Set<string>();
-  const syncBookmarks = () => {
-    const root = useVcs.getState().root;
-    if (useBookmarks.getState().scope !== root) return;
-    if (root && !migratedBookmarks.has(root)) {
-      migratedBookmarks.add(root);
-      for (const [key, text] of Object.entries(useGitLog.getState().bookmarks)) {
-        const split = key.lastIndexOf("\0");
-        const repo = split < 0 ? root : key.slice(0, split),
-          id = key.slice(split + 1);
-        const path = `git-log:${encodeURIComponent(repo)}#${id}`;
-        if (!useBookmarks.getState().items.some((b) => b.path === path))
-          updateBookmarks((items) => toggleBookmark(items, path, 0, text));
-      }
-    }
-    useGitLog.setState({
-      bookmarks: Object.fromEntries(
-        useBookmarks.getState().items.flatMap((b) => {
-          const c = parseCommitBookmark(b.path);
-          return c ? [[commitKey({ repo: c.repo, id: c.id }), b.description || b.text]] : [];
-        }),
-      ),
-    });
-  };
-  syncBookmarks();
-  const unsubscribeBookmarks = useBookmarks.subscribe(syncBookmarks);
+  const unsubscribeBookmarks = () => {};
   const unsubscribeVcs = useVcs.subscribe((s, prev) => {
     if (s.root !== prev.root) {
       saveLogSession(prev.root);
@@ -796,7 +769,7 @@ export function installGitLog(): () => void {
       }));
       clearConsole();
       restoreLogSession(s.root);
-      syncBookmarks();
+      // bookmark sync omitted without search/bookmarks store
       restoring = false;
     } else if (s.roots !== prev.roots) {
       const { logTabs, shownLog } = useGitLog.getState();
@@ -998,13 +971,11 @@ function restoreLogSession(root: string | null) {
 }
 
 export function toggleCommitBookmark(commit: Commit) {
-  updateBookmarks((items) => toggleBookmark(items, commitBookmarkPath(commit), 0, commit.summary));
   useGitLog.setState((state) => {
     const bookmarks = { ...state.bookmarks };
     const key = commitKey(commit);
-    if (useBookmarks.getState().items.some((b) => b.path === commitBookmarkPath(commit)))
-      bookmarks[key] = commit.summary;
-    else delete bookmarks[key];
+    if (key in bookmarks) delete bookmarks[key];
+    else bookmarks[key] = commit.summary;
     return { bookmarks };
   });
 }

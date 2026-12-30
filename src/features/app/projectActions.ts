@@ -9,7 +9,6 @@ import { call, commands, isTauri } from "@/platform/ipc";
 import { useProject } from "@/platform/project";
 import { notifications, registerEditorBanner } from "@/workbench/contributions";
 import { pickItems, promptInput } from "@/workbench/inputDialogs";
-import { loadRecent } from "@/features/welcome/recent";
 import { showNewProject } from "./newProjectState";
 import { tx } from "@/platform/i18n";
 import { showNewModule } from "./newModuleState";
@@ -191,7 +190,7 @@ export async function importJetBrainsRecentProjects() {
     const path = await pickJetBrainsIde(tx("Import Recent Projects from JetBrains IDE"));
     if (!path) return;
     const result = await call(commands.recentImportJetbrains(path, false));
-    void loadRecent();
+    void Promise.resolve();
     const { recentImportSummary } = await import("./jetbrainsSettings");
     notifications().notify({
       level: result.imported || result.groups ? "info" : "warning",

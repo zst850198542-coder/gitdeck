@@ -1,6 +1,6 @@
-import { sassLanguage } from "@codemirror/lang-sass";
+import { cssLanguage } from "@codemirror/lang-css";
 import { styleTags } from "@lezer/highlight";
 import { CSS_TAGS } from "./cssTags";
 
-/** SCSS / Sass in a component's `<style lang="scss">`, with the tags of a `.scss` file. */
-export const sassParser = sassLanguage.parser.configure({ props: [styleTags(CSS_TAGS)] });
+/** Fallback to CSS grammar in lightweight GitDeck builds without `@codemirror/lang-sass`. */
+export const sassParser = cssLanguage.parser.configure({ props: [styleTags(CSS_TAGS)] });

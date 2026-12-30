@@ -13,7 +13,6 @@ import {
   indentNodeProp,
   type TreeIndentContext,
 } from "@codemirror/language";
-import { closePercentBrace } from "@codemirror/lang-jinja";
 import { html } from "@codemirror/lang-html";
 import { EditorSelection, Prec, type EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
@@ -218,7 +217,7 @@ export function twig(): LanguageSupport {
     baseHTML.support,
     baseHTML.language.data.of({ commentTokens: TWIG_COMMENT, closeBrackets: { brackets: ["{"] } }),
     twigLanguage.data.of({ commentTokens: TWIG_COMMENT }),
-    closePercentBrace,
+    // closePercentBrace omitted without @codemirror/lang-jinja
     // Before the handler that steps over a closing bracket.
     Prec.high(closeTag),
   ]);

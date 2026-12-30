@@ -203,16 +203,9 @@ const OWN_MODES = [
     name: "Julia",
     extensions: ["jl"],
     load: async () => {
-      const { julia } = await import("@plutojl/lang-julia");
-      const support = julia();
-      // The package's call rule matches VariableName nodes, but its grammar
-      // represents ordinary call targets as Identifier nodes. Cover those too
-      // so a call is not colored like an uncalled variable.
-      const language = support.language as LRLanguage;
-      return new LanguageSupport(
-        language.configure({ props: [styleTags({ "CallExpression/Identifier": t.function(t.variableName) })] }),
-        support.support,
-      );
+      const { StreamLanguage } = await import("@codemirror/language");
+      const { julia } = await import("@codemirror/legacy-modes/mode/julia");
+      return new LanguageSupport(StreamLanguage.define(julia));
     },
   }),
   LanguageDescription.of({

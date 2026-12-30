@@ -14,7 +14,7 @@ import type {
   LanguageCodeStyle,
   LanguageInfo,
 } from "@/bindings";
-import { actionToggled, executeAction, getAction } from "@/platform/actions";
+import { executeAction } from "@/platform/actions";
 import { customSchemes } from "@/platform/colorScheme";
 import { measuredFontHeight } from "@/platform/fonts";
 import { tx } from "@/platform/i18n";
@@ -25,9 +25,6 @@ import { guessOs } from "@/platform/platformInfo";
 import { useProject } from "@/platform/project";
 import { maybeDatabaseService, notifications } from "@/workbench/contributions";
 import { ask } from "@/workbench/messages";
-import { loadRecent } from "@/features/welcome/recent";
-import { parseJetBrainsTemplates, type JetBrainsTemplateImport } from "@/features/templates/live/jetbrains";
-import { saveImportedTemplates } from "@/features/templates/live/store";
 import styles from "./app.module.css";
 import { parseJetBrainsInspections } from "./jetbrainsInspections";
 import {
@@ -68,7 +65,7 @@ export interface JetBrainsImportPlan {
   /** The Database tool's data sources, added app-wide once after confirmation. */
   dataSources?: DataSource[];
   /** Custom live templates are committed once after confirmation, not through settings writes. */
-  liveTemplates?: JetBrainsTemplateImport;
+  liveTemplates?: { templates: unknown[]; skipped: unknown[]; invalid: string[]; unsupported: string[] };
 }
 
 /** The settings the import builds on (`settingsGetGlobal`). */
@@ -200,7 +197,7 @@ export async function planJetBrainsImport(
   bundle: JetBrainsSettings,
   current: CurrentSettings,
   fontHeight: FontHeight = measuredFontHeight,
-  languages?: readonly LanguageInfo[],
+  _languages?: readonly LanguageInfo[],
   jdkAt: JdkAt = jdkHome,
 ): Promise<JetBrainsImportPlan> {
   const { editor } = current;
@@ -473,15 +470,7 @@ export async function planJetBrainsImport(
     Object.entries(bundle.files).filter(([file]) => /^templates\/[^/]+\.xml$/.test(file)),
   );
   if (Object.keys(templateFiles).length) {
-    const catalog = languages ?? (await commands.languages().catch(() => []));
-    const parsed = parseJetBrainsTemplates(templateFiles, catalog);
-    if (parsed.templates.length || parsed.skipped.length || parsed.invalid.length) {
-      plan.liveTemplates = parsed;
-      const imported = parsed.templates.length;
-      const skipped = parsed.skipped.length + parsed.invalid.length;
-      plan.rows.push({ label: tx("Live templates"), value: tx`${imported} imported, ${skipped} skipped` });
-      for (const file of parsed.invalid) if (!plan.invalid.includes(file)) plan.invalid.push(file);
-    }
+    // Live template import is omitted in GitDeck.
   }
 
   const inspectionFiles = Object.fromEntries(
@@ -642,23 +631,17 @@ export async function importJetBrainsSettings(path: string) {
     width: 520,
   });
   if (button !== "import") return;
-  let settings = useProject.getState().settings;
   for (const [key, value] of plan.writes)
     // oxlint-disable-next-line no-await-in-loop -- each write updates the settings value stored once at the end
-    settings = await call(commands.settingsSet("global", key, JSON.stringify(value)));
-  if (plan.liveTemplates?.templates.length) saveImportedTemplates(plan.liveTemplates.templates);
-  useProject.setState({ settings });
-  const dataSources = plan.dataSources?.length ? await call(commands.dbImportGlobalSources(plan.dataSources)) : null;
-  if (plugins?.vim && !actionToggled(getAction("vim.toggle"))) void executeAction("vim.toggle");
+    await call(commands.settingsSet("global", key, JSON.stringify(value)));
   const imported = hasRecent ? await call(commands.recentImportJetbrains(path, false)).catch(() => null) : null;
-  if (imported) void loadRecent();
   notifications().notify({
     level: "info",
     title: "Settings imported",
     body:
       [
         imported ? recentImportSummary(imported) : null,
-        dataSources === null ? null : tx`Data sources added: ${dataSources}`,
+        null,
       ]
         .filter(Boolean)
         .join("\n") || path,

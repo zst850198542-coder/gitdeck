@@ -19,14 +19,24 @@ import { useProject } from "@/platform/project";
 import { isVirtualUri } from "@/platform/virtualDocs";
 import { selectableText } from "@/ui/selectableText";
 
-type Parser = typeof import("./markdownParser");
+interface Parser {
+  markdownToSafeHtml(md: string, _passive?: boolean, _language?: string | null): string;
+  startParse(text: string): (chunk?: string) => string;
+  sanitizeDocHtml(html: string): string;
+}
 
-let parser: Parser | null = null;
+const fallbackParser: Parser = {
+  markdownToSafeHtml: (md) => `<pre style="white-space:pre-wrap;margin:0">${escapeHtml(md)}</pre>`,
+  startParse: (text) => () => `<pre style="white-space:pre-wrap;margin:0">${escapeHtml(text)}</pre>`,
+  sanitizeDocHtml: (html) => html,
+};
+
+let parser: Parser | null = fallbackParser;
 let loading: Promise<Parser> | null = null;
 const readyListeners = new Set<() => void>();
 
 export function loadMarkdown(): Promise<Parser> {
-  return (loading ??= import("./markdownParser").then((m) => {
+  return (loading ??= Promise.resolve(fallbackParser).then((m) => {
     parser = m;
     readyListeners.forEach((l) => l());
     return m;

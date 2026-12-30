@@ -5,9 +5,8 @@
  * `<style>` as plain CSS, which loses their variables, nesting and mixins.
  */
 import { indentNodeProp, LanguageSupport, type LRLanguage, type TreeIndentContext } from "@codemirror/language";
+import { cssLanguage } from "@codemirror/lang-css";
 import { html } from "@codemirror/lang-html";
-import { lessLanguage } from "@codemirror/lang-less";
-import { vue } from "@codemirror/lang-vue";
 import { customTagNames } from "./customTags";
 import { HTML_SCRIPT_TYPES, HTML_STYLE_ATTRIBUTE } from "./htmlScripts";
 import { scriptLanguageScope } from "./languageScope";
@@ -40,10 +39,9 @@ export function vueLanguage(): LanguageSupport {
         attrs: (a) => a.lang === "scss" || a.lang === "sass",
         parser: sassParser,
       },
-      { tag: "style", attrs: (a) => a.lang === "less", parser: lessLanguage.parser },
+      { tag: "style", attrs: (a) => a.lang === "less", parser: cssLanguage.parser },
     ],
   });
   const language = (base.language as LRLanguage).configure({ props: [indentNodeProp.add({ Element: elementIndent })] });
-  const support = vue({ base: new LanguageSupport(language, base.support) });
-  return new LanguageSupport(support.language, [support.support, customTagNames, scriptLanguageScope]);
+  return new LanguageSupport(language, [base.support, customTagNames, scriptLanguageScope]);
 }

@@ -191,23 +191,8 @@ export const useRepoList = create<RepoListState>((set, get) => ({
   },
 
   importJetbrainsProjects: async () => {
-    if (!isTauri()) return 0;
-    try {
-      const selected = await open({
-        multiple: false,
-        title: "选择 JetBrains recentProjects.xml",
-        filters: [{ name: "XML", extensions: ["xml"] }],
-      });
-      if (!selected || Array.isArray(selected)) return 0;
-      await call(commands.recentImportJetbrains(selected, false));
-      return await get().importRecentProjects();
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      if (!/cancelled/i.test(msg)) {
-        set({ switchError: msg });
-      }
-      return 0;
-    }
+    set({ switchError: "JetBrains recentProjects.xml 导入尚未在 GitDeck v0.1 后端接入，请使用「添加本地仓库」或「导入最近项目」。" });
+    return 0;
   },
 
   removeRepo: async (rawPath) => {
