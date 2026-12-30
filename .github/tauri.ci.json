@@ -1,5 +1,5 @@
 {
   "build": {
-    "beforeBuildCommand": "npx vite build && node scripts/check-webkit.ts"
+    "beforeBuildCommand": "pnpm exec vite build && node scripts/check-webkit.ts"
   }
 }

@@ -355,7 +355,7 @@ export function KeymapPage() {
           <div>
             {tx`Imported '${name}' (based on ${txPart(PRESET_TITLES[parsed.parent] ?? parsed.parent)}): ${parsed.applied} actions.`}
           </div>
-          {unknown.length > 0 && <div>{tx`Not available in OpenIDEA (${unknown.length}): ${unknown.join(", ")}.`}</div>}
+          {unknown.length > 0 && <div>{tx`Not available in GitDeck (${unknown.length}): ${unknown.join(", ")}.`}</div>}
           {parsed.skippedShortcuts > 0 && <div>{tx`Skipped ${parsed.skippedShortcuts} unsupported shortcuts.`}</div>}
         </>
       ),

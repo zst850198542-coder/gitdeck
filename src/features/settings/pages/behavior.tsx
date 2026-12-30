@@ -878,7 +878,7 @@ function AppIconRow() {
     error ??
     (wayland
       ? "Also changes the launcher's icon, which Wayland desktops show for the window. AppImage and Flatpak installs keep the installed icon"
-      : "Shown in the Dock or taskbar instead of the installed icon, also while OpenIDEA is closed");
+      : "Shown in the Dock or taskbar instead of the installed icon, also while GitDeck is closed");
   return (
     <div className={styles.appIconGroup}>
       <Row label="App icon" hint={hint}>
@@ -1771,7 +1771,7 @@ export const BEHAVIOR_PAGES: PageSpec[] = [
             kind: "toggle",
             key: "general.blockBackgroundRequests",
             label: "Block background network requests",
-            hint: "OpenIDEA stops looking on its own for new versions of the IDE, language servers, plugins, agents and dependencies, and for incoming commits and pull requests. What you open or start still connects. Agents, language servers, build tools, plugins, Settings Sync and paired devices connect as before.",
+            hint: "GitDeck stops looking on its own for new versions of the IDE, language servers, plugins, agents and dependencies, and for incoming commits and pull requests. What you open or start still connects. Agents, language servers, build tools, plugins, Settings Sync and paired devices connect as before.",
           },
         ],
       },
