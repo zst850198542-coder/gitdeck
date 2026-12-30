@@ -6,6 +6,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import type { RepoPeek } from "@/bindings";
 import { basename, closeProject, openProject, useProject } from "@/platform/project";
 import { call, commands, isTauri } from "@/platform/ipc";
+import { notifications } from "@/workbench/contributions";
 
 export interface RepoItem {
   path: string;
@@ -101,7 +102,7 @@ interface RepoListState {
 
   addRepos: (paths: string[], options?: { switchToFirst?: boolean }) => Promise<number>;
   pickAndAddRepos: () => Promise<void>;
-  importRecentProjects: () => Promise<number>;
+  importRecentProjects: (options?: { silent?: boolean }) => Promise<number>;
   importJetbrainsProjects: () => Promise<number>;
   removeRepo: (path: string) => Promise<void>;
   togglePin: (path: string) => void;
@@ -181,14 +182,39 @@ export const useRepoList = create<RepoListState>((set, get) => ({
     }
   },
 
-  importRecentProjects: async () => {
+  importRecentProjects: async (options) => {
     if (!isTauri()) return 0;
     try {
       const recents = await commands.recentProjects();
       const paths = recents
         .filter((r) => !r.missing && typeof r.path === "string")
         .map((r) => r.path);
-      return await get().addRepos(paths, { switchToFirst: !get().activePath });
+      if (!paths.length) {
+        if (!options?.silent) {
+          notifications().notify({
+            group: "vcs",
+            level: "info",
+            title: "暂无可导入的最近项目",
+            body: "请先通过「+」添加本地 Git 仓库；这里仅记录 GitDeck 曾经打开过的项目。",
+            userInitiated: true,
+          });
+        }
+        return 0;
+      }
+      const added = await get().addRepos(paths, { switchToFirst: !get().activePath });
+      if (!options?.silent) {
+        notifications().notify({
+          group: "vcs",
+          level: "info",
+          title: added > 0 ? `已导入 ${added} 个最近项目` : "没有新的最近项目",
+          body:
+            added > 0
+              ? undefined
+              : `GitDeck 记录的 ${paths.length} 个最近项目均已在列表中。如需导入更多，请点击「+」选择本地文件夹。`,
+          userInitiated: true,
+        });
+      }
+      return added;
     } catch (e) {
       set({ switchError: e instanceof Error ? e.message : String(e) });
       return 0;
@@ -299,7 +325,7 @@ export const useRepoList = create<RepoListState>((set, get) => ({
     if (!isTauri()) return;
     if (repos.length === 0) {
       // 首次打开时如果还没有仓库列表，自动把本地最近项目拉进来方便直接上手
-      await get().importRecentProjects();
+      await get().importRecentProjects({ silent: true });
       return;
     }
     void get().refreshSummaries();
