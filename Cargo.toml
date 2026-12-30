@@ -1,0 +1,55 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+ide-core = { path = "crates/ide-core" }
+ide-vfs = { path = "crates/ide-vfs" }
+ide-vcs = { path = "crates/ide-vcs" }
+ide-command = { path = "crates/ide-command" }
+
+# serialization & IPC typing
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+specta = { version = "=2.0.0-rc.25", features = ["derive"] }
+specta-typescript = "0.0.12"
+
+# async & concurrency
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "process", "io-util", "fs"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+parking_lot = "0.12"
+rayon = "1"
+
+# errors & diagnostics
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+# text & fs
+encoding_rs = "0.8"
+chardetng = "0.1"
+ignore = "0.4"
+base64 = "0.22"
+globset = "0.4"
+notify = "9"
+trash = "5"
+blake3 = "1"
+dunce = "1"
+dirs = "6"
+tempfile = "3"
+uuid = { version = "1", features = ["v4"] }
+zip = { version = "9.2.3", default-features = false, features = ["deflate"] }
+flate2 = "1"
+tar = "0.4"
+redb = "4"
+gix = { version = "0.90", default-features = false }
+portable-pty = "0.9"
+heck = "0.5"
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "2", features = ["full"] }
