@@ -429,6 +429,7 @@ export async function runCommitModifications(
   };
   if (!mods.reformat && !mods.optimizeImports && !mods.cleanup && !mods.ruffFix && !mods.goFix) return [];
   if (!isTauri() || !included.length) return [];
+  if (typeof (commands as { docOpen?: unknown }).docOpen !== "function") return [];
   const { repositories } = await selection();
   const working = new Set(repositories.flatMap(({ options }) => options.stage ?? []));
   const partial = new Map(

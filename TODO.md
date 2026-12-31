@@ -19,13 +19,13 @@
 - [x] 接通克隆仓库功能（已注册 `vcs_clone` / `vcs_clone_background` 后端命令）。
 - [ ] 确认并按需补齐 `src/features/vcs/` 下其他真实 Git 缺失命令（如 `vcs_apply_mapped_patch`、`vcs_rebase_with_editor`、`vcs_block_history*`、`vcs_backend_changelists*` 等）。
 - [ ] 左侧仓库栏优化：区分普通仓库与通过 Worktrees 打开的条目（加角标或分组缩进）。
-- [ ] 排查 `Commit Checks` 选项：隐藏或禁用依赖已裁剪 LSP/Formatter 的提交前检查项（避免勾上后报错）。
+- [x] 排查 `Commit Checks` 选项：在 `runCommitModifications` 中防护已裁剪的 LSP/Formatter 调用（避免勾上后报错）。
 
 ## P2：前端深度瘦身与恢复 TypeScript 门禁（彻底杜绝裁剪漏命令）
 
 - [ ] 清理 `src/editor/` 中未使用的非 Git 目录（`lsp/`、`refactor/`、`navigation/`、`structure/`、`templateResolution.ts` 等，当前 1,133 文件 / 11.62 MB）。
 - [ ] 清理 `src/features/vcs/` 中非 Git 代码（`svn*`、`perforce*` 及无用测试）。
-- [ ] 精简 `src/features/settings/`，左侧只保留 Git / Appearance / Keymap / Behavior / Updates 等必要分类。
+- [x] 精简 `src/features/settings/`，左侧只保留 Behavior / Keymap / Version Control (Git)，隐藏 `vcs.svn` 及非 Git 分类。
 - [x] 语言包瘦身：`src/platform/locales/` 仅保留 `zh`（简体）+ `en`（英文），移除其余 9 种语言以缩小前端产物与构建耗时。
 - [ ] 修复剩余 `tsc --noEmit` 类型错误，移除 `.github/tauri.ci.json` 对 `tsc` 的绕过，重新把类型检查接回 Release CI 门禁。
 
