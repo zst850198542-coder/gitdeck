@@ -47,8 +47,12 @@ flate2 = "1"
 tar = "0.4"
 redb = "4"
 gix = { version = "0.90", default-features = false }
-portable-pty = "0.9"
 heck = "0.5"
 proc-macro2 = "1"
 quote = "1"
 syn = { version = "2", features = ["full"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

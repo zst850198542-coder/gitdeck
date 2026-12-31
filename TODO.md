@@ -23,8 +23,8 @@
 
 ## P2：前端深度瘦身与恢复 TypeScript 门禁（彻底杜绝裁剪漏命令）
 
-- [ ] 清理 `src/editor/` 中未使用的非 Git 目录（`lsp/`、`refactor/`、`navigation/`、`structure/`、`templateResolution.ts` 等，当前 1,133 文件 / 11.62 MB）。
-- [ ] 清理 `src/features/vcs/` 中非 Git 代码（`svn*`、`perforce*` 及无用测试）。
+- [ ] 清理 `src/editor/` 中未使用的非 Git 目录（`lsp/`、`refactor/`、`navigation/`、`structure/`、`templateResolution.ts` 等，当前 1,133 文件 / 11.62 MB；需先抽离 `MergeEditor` 与 `editor/core` 共用的 `popupStore`、`positions`、`diagnostics`、`theme`）。
+- [ ] 清理 `src/features/vcs/` 中非 Git 代码（`perforce.tsx` 已删除；剩余 18 个 `svn*.tsx` 与 `actions.tsx`/`GitLog.tsx`/`CommitView.tsx`/`clone.tsx`/`ops.ts` 耦合，需专项剥离）。
 - [x] 精简 `src/features/settings/`，左侧只保留 Behavior / Keymap / Version Control (Git)，隐藏 `vcs.svn` 及非 Git 分类。
 - [x] 语言包瘦身：`src/platform/locales/` 仅保留 `zh`（简体）+ `en`（英文），移除其余 9 种语言以缩小前端产物与构建耗时。
 - [ ] 修复剩余 `tsc --noEmit` 类型错误，移除 `.github/tauri.ci.json` 对 `tsc` 的绕过，重新把类型检查接回 Release CI 门禁。
