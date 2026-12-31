@@ -131,10 +131,15 @@ function MappingsTable() {
   useEffect(() => {
     if (!root || !isTauri()) return;
     let live = true;
-    call(commands.vcsDetectedRoots()).then(
-      (roots) => live && setDetected(roots),
-      () => live && setDetected([]),
-    );
+    const detectFn = (commands as { vcsDetectedRoots?: typeof commands.vcsDetectedRoots }).vcsDetectedRoots;
+    if (typeof detectFn === "function") {
+      call(detectFn()).then(
+        (roots) => live && setDetected(roots),
+        () => live && setDetected([]),
+      );
+    } else {
+      setDetected([]);
+    }
     const refreshRegistered = () =>
       call(commands.vcsRoots()).then(
         (roots) => live && setRegistered(roots.map((repo) => ({ root: repo.root, kind: repo.kind }))),
@@ -417,7 +422,8 @@ function GitExecutableRow() {
   const id = useId();
   useEffect(() => {
     if (!isTauri()) return;
-    void commands.vcsDetectedGit().then(setDetected, () => undefined);
+    const detectGit = (commands as { vcsDetectedGit?: typeof commands.vcsDetectedGit }).vcsDetectedGit;
+    if (typeof detectGit === "function") void detectGit().then(setDetected, () => undefined);
   }, []);
   const test = async () => {
     setTesting(true);
@@ -591,10 +597,13 @@ function GitCredentialsRow() {
   const [hosts, setHosts] = useState<string[]>([]);
   useEffect(() => {
     if (!isTauri()) return;
-    void commands.gitCredentials().then(setHosts, () => undefined);
+    const listFn = (commands as { gitCredentials?: typeof commands.gitCredentials }).gitCredentials;
+    if (typeof listFn === "function") void listFn().then(setHosts, () => undefined);
   }, []);
   const forget = async (key: string) => {
-    await commands.gitCredentialForget(key);
+    const forgetFn = (commands as { gitCredentialForget?: typeof commands.gitCredentialForget }).gitCredentialForget;
+    if (typeof forgetFn !== "function") return;
+    await forgetFn(key);
     setHosts((h) => h.filter((k) => k !== key));
   };
   if (hosts.length === 0)
@@ -825,8 +834,10 @@ function useInstalledAgents(): AgentProvider[] {
   const [agents, setAgents] = useState<AgentProvider[]>([]);
   useEffect(() => {
     if (!isTauri()) return;
+    const providersFn = (commands as { agentProviders?: typeof commands.agentProviders }).agentProviders;
+    if (typeof providersFn !== "function") return;
     let live = true;
-    call(commands.agentProviders())
+    call(providersFn())
       .then((all) => live && setAgents(all.filter((p) => p.installed)))
       .catch(() => {});
     return () => {
@@ -843,14 +854,17 @@ function watchCatalog(id: string, report: (catalog: AgentModelCatalog) => void):
   let live = true;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let polls = 0;
-  const load = () =>
-    call(commands.agentRefreshModels(id, false, null))
+  const load = () => {
+    const refreshFn = (commands as { agentRefreshModels?: typeof commands.agentRefreshModels }).agentRefreshModels;
+    if (typeof refreshFn !== "function") return Promise.resolve();
+    return call(refreshFn(id, false, null))
       .then((c) => {
         if (!live) return;
         report(c);
         if (c.refreshing && ++polls < CATALOG_POLLS) timer = setTimeout(load, CATALOG_POLL_MS);
       })
       .catch(() => {});
+  };
   void load();
   return () => {
     live = false;

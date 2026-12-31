@@ -11,7 +11,7 @@ export { preloadBuiltinPage };
 
 const BUILTIN_PAGES = [
   ...BEHAVIOR_PAGES,
-  ...CORE_PAGES,
+  ...CORE_PAGES.filter((p) => p.id !== "editor.files"),
   ...VCS_PAGES.filter((p) => p.id !== "vcs.svn"),
 ];
 const specs = new Map<string, PageSpec>(BUILTIN_PAGES.map((p) => [p.id, p]));

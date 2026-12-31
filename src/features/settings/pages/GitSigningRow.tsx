@@ -21,7 +21,11 @@ export function GitSigningRow() {
   const project = useProject((s) => s.project);
   const newProjects = useSettingsDialog((s) => s.newProjects);
   const [open, setOpen] = useState(false);
-  const canConfigure = !!project?.trusted && !newProjects && isTauri();
+  const canConfigure =
+    !!project?.trusted &&
+    !newProjects &&
+    isTauri() &&
+    typeof (commands as { vcsSigningConfig?: unknown }).vcsSigningConfig === "function";
 
   return (
     <Row

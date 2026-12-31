@@ -867,7 +867,8 @@ function AppIconRow() {
   const change = async (file: File | null) => {
     try {
       const icon = file && (await readAppIcon(file));
-      if (isTauri()) await call(commands.appIconSet(icon && icon.images));
+      const setFn = (commands as { appIconSet?: typeof commands.appIconSet }).appIconSet;
+      if (isTauri() && typeof setFn === "function") await call(setFn(icon && icon.images));
       appIconChanged(icon && icon.preview);
       setError(undefined);
     } catch (e) {
@@ -1132,8 +1133,10 @@ function LocalDataDirRow() {
   const id = useId();
   useEffect(() => {
     if (!isTauri()) return;
+    const infoFn = (commands as { cachesLocalDataInfo?: typeof commands.cachesLocalDataInfo }).cachesLocalDataInfo;
+    if (typeof infoFn !== "function") return;
     let live = true;
-    void call(commands.cachesLocalDataInfo()).then(
+    void call(infoFn()).then(
       (v) => {
         if (!live) return;
         setInfo(v);
