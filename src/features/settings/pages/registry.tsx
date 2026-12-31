@@ -1,7 +1,8 @@
-/** Registers GitDeck's Settings pages (Behavior, Keymap/Core, Version Control) and indexes their labels. */
+/** Registers GitDeck's Settings pages (Behavior, Keymap/Core, Editor Font, Version Control) and indexes their labels. */
 import { registerSettingsPages, type SettingsPageContribution } from "@/workbench/contributions";
 import { BEHAVIOR_PAGES } from "./behavior";
 import { BUILTIN_PAGES as CORE_PAGES } from "./builtins";
+import { FONT_PAGE } from "./editor/font";
 import { preloadBuiltinPage } from "./lazyPage";
 import { OptionsPage } from "./OptionsPage";
 import { flattenOptions, specLabels, type PageSpec } from "./spec";
@@ -12,6 +13,7 @@ export { preloadBuiltinPage };
 const BUILTIN_PAGES = [
   ...BEHAVIOR_PAGES,
   ...CORE_PAGES.filter((p) => p.id !== "editor.files"),
+  FONT_PAGE,
   ...VCS_PAGES.filter((p) => p.id !== "vcs.svn"),
 ];
 const specs = new Map<string, PageSpec>(BUILTIN_PAGES.map((p) => [p.id, p]));
