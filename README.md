@@ -1,43 +1,87 @@
-# GitDeck
+<div align="center">
+  <img src="./src/assets/gitdeck-logo.svg" alt="GitDeck Logo" width="84" />
+  <h1>GitDeck</h1>
+  <p><strong>Lightweight, low-memory single-window multi-repository Git desktop client</strong></p>
+  <p>
+    <strong>English</strong> | <a href="./README.zh-CN.md">简体中文</a>
+  </p>
+</div>
 
-**GitDeck** 是一款轻量、低内存的**单窗口多项目 Git 桌面客户端**，基于 **Rust + Tauri v2 + TypeScript/React + CodeMirror 6** 构建。
+---
 
-本项目衍生自 [l0ng-ai/openidea](https://github.com/l0ng-ai/openidea)（Apache License 2.0），完整保留了其 Git 模块体验（可视化提交树、提交详情与 Diff 联动、暂存/Changelist、三方合并冲突解决、分支/Tag/Stash/Shelf/Worktree/Rebase/Cherry-pick/Blame/Patch 等），并**物理裁剪了所有非 Git IDE 模块**（LSP、DAP、数据库、HTTP 客户端、终端、插件运行时、AI Agent 等），专门面向 AI 编程时代的轻量 Git 审查与多仓库快速切换。
+**GitDeck** is a lightweight standalone Git desktop client built with **Rust + Tauri v2 + TypeScript / React + CodeMirror 6**.
 
-## 特性
+It is derived from [l0ng-ai/openidea](https://github.com/l0ng-ai/openidea) (Apache License 2.0). It keeps OpenIDEA's Git experience (Commit Graph, commit details and linked Diff, staging & changelists, three-way merge editor, branches, tags, stashes, shelf, worktrees, rebase, cherry-pick, blame, patches, etc.) while **physically removing non-Git IDE modules** (LSP, DAP, database tools, HTTP client, terminal, plugin runtime, AI agents, etc.) — built for fast multi-repo review and switching in the AI-coding era.
 
-- **单窗口多项目切换**：左侧仓库栏统一管理多个本地 Git 仓库，支持搜索、置顶、拖入添加、最近项目导入，秒级切换。
-- **轻量多仓状态预览**：基于 `gix` 只读快速探测分支名、ahead/behind 与脏状态标记，无需同时为所有仓库开启文件监听。
-- **完整 Git 体验**：保留 Commit Graph 提交树、Diff 预览与联动、三方合并编辑器、Commit/Staging/Changelists、Branches/Tags/Stashes/Shelf/Worktrees/Rebase/Cherry-pick/Blame/Patch 等完整能力。
-- **极低资源占用**：物理剥离非 Git Rust crate 与重型前端依赖，使用系统原生 WebView（无 Electron）。
+> **Status**: Early preview (`v0.1.0-rc.1`). Core local Git workflows are usable; see [Known Limitations](#known-limitations) below.
 
-## 开发与构建
+## Features
 
-### 环境要求
-- Rust（edition 2024，`rustc >= 1.96`）
-- Node.js >= 22 + pnpm >= 11
+- **Single-window multi-repository switching**: Manage multiple local Git repositories from the left sidebar with search, pinning, drag-and-drop folder adding, and quick switching.
+- **JetBrains recent projects import**: Reads JetBrains `recentProjects.xml` on Windows, macOS, and Linux, automatically discovers valid Git repository roots, and imports them with deduplication.
+- **Lightweight multi-repo status peek**: Uses `gix` via `vcs_peek_repos` to quickly inspect branch names and dirty markers across repositories without keeping heavy file watchers active for every repo.
+- **Full Git workflow**: Commit Graph, Diff preview & linked diff editor, three-way merge conflict resolution, Commit / Staging / Changelists, Branches / Tags / Stashes / Shelf / Worktrees / Rebase / Cherry-pick / Blame / Patch.
+- **Low resource footprint**: Ships with native system WebView via Tauri v2 (no Electron) and strips 40+ non-Git backend crates and heavy frontend dependencies.
 
-### 常用命令
+## Screenshots
+
+> Desensitized screenshots using public/demo repositories will be added under `docs/screenshots/` once `v0.1.0-rc.1` finishes verification.
+
+## Download & Installation
+
+Prebuilt installers are published via GitHub Actions on [Releases](https://github.com/zst850198542-coder/gitdeck/releases):
+
+- **Windows (x64)**: Download `*_x64-setup.exe` (NSIS) or `*_x64_en-US.msi`.
+- **macOS (Apple Silicon / Intel)**: Download `*_aarch64.dmg` or `*_x64.dmg`.
+- **Linux (x64)**: Download `*.AppImage`, `*.deb`, or `*.rpm`.
+
+> **Unsigned builds note**:
+> - On **Windows**, click *More info → Run anyway* if SmartScreen prompts.
+> - On **macOS**, if Gatekeeper blocks launching, right-click to open or run:
+>   ```bash
+>   xattr -cr /Applications/GitDeck.app
+>   ```
+
+## Known Limitations
+
+- **Clone dialog not wired yet**: `vcs_clone` / `vcs_clone_background` backend commands are not yet registered; add existing local repositories via folder picker, drag-and-drop, or JetBrains import.
+- **Legacy UI cleanup in progress**: Some non-Git settings categories inherited from OpenIDEA have not been fully removed yet.
+- **Typecheck debt in CI**: Release CI currently builds the frontend bundle via `.github/tauri.ci.json` while skipping full `tsc --noEmit` until remaining unused upstream module types are trimmed.
+- **macOS Release CI availability**: GitHub-hosted `macos-latest` runners may occasionally time out in queue due to runner capacity constraints.
+
+## Development & Build
+
+### Prerequisites
+
+- **Rust** (edition 2024, `rustc >= 1.96`)
+- **Node.js** `>= 22` and **pnpm** `>= 11` (CI uses Node 24 + pnpm 12)
+- Platform Tauri v2 prerequisites (WebView2 on Windows; Xcode CLT on macOS; `webkit2gtk-4.1` dev libraries on Linux — see `.github/workflows/release.yml`)
+
+### Common Commands
 
 ```bash
-# 安装前端依赖
+# Install frontend dependencies
 pnpm install
 
-# 启动开发模式（建议加 CARGO_BUILD_JOBS=4 避免占满 CPU）
-CARGO_BUILD_JOBS=4 pnpm dev
+# Start frontend Vite dev server only
+pnpm dev
 
-# 打包发布版桌面应用
+# Start full desktop app in dev mode (CARGO_BUILD_JOBS=4 recommended)
+CARGO_BUILD_JOBS=4 pnpm dev:app
+
+# Build production desktop installers
 CARGO_BUILD_JOBS=4 pnpm build:app
 ```
 
-## 变更说明（相较于上游 OpenIDEA）
+## Changes vs. Upstream OpenIDEA
 
-- 物理移除了非 Git 的 40+ 个后端 crates（保留 `ide-core`、`ide-vfs`、`ide-vcs`、`ide-workspace`、`ide-command`）与无关前端模块/重型依赖。
-- 新增独立单窗口多项目外壳（`src/git-app/`）及轻量后端 `vcs_peek_repos` 探测命令。
-- 品牌重命名为 **GitDeck**（`io.gitdeck.desktop`），使用独立应用配置与图标。
+- Physically removed 40+ non-Git backend crates (keeping `ide-core`, `ide-vfs`, `ide-vcs`, `ide-workspace`, and `ide-command`) along with unrelated frontend features and heavy dependencies.
+- Added standalone single-window multi-repository shell (`src/git-app/`), lightweight `vcs_peek_repos` backend command, and `recent_jetbrains_projects` importer.
+- Enabled trusted execution (`set_execution_allowed(true)`) for repositories opened in GitDeck and aligned `fs_probe` / `fs_entry_kind` IPC responses with `ide-vfs`.
+- Rebranded to **GitDeck** (`io.gitdeck.desktop`) with standalone application metadata, icons, and cross-platform GitHub Actions release workflow.
 
-## 开源协议与声明
+## License & Notice
 
-本项目遵循 [Apache License 2.0](./LICENSE)。版权与第三方资源声明详见 [NOTICE](./NOTICE) 与 [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md)。
+Licensed under the [Apache License 2.0](./LICENSE). See [NOTICE](./NOTICE) and [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md) for attribution and third-party notices.
 
-> **商标声明**：GitDeck 是一个独立开源衍生项目，与 JetBrains s.r.o. 及 OpenIDEA 官方无任何隶属、背书或赞助关系。`IntelliJ` 与 `IntelliJ IDEA` 是 JetBrains s.r.o. 的注册商标。
+> **Trademark Notice**: GitDeck is an independent open-source derivative project and is not affiliated with, endorsed by, or sponsored by JetBrains s.r.o. or the OpenIDEA project. `IntelliJ` and `IntelliJ IDEA` are registered trademarks of JetBrains s.r.o.
