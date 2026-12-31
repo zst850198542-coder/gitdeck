@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import clsx from "clsx";
 import type { Worktree } from "@/bindings";
+import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { choosePath } from "@/platform/choosePath";
 import { writeClipboardText } from "@/platform/clipboard";
 import { tx } from "@/platform/i18n";
@@ -273,11 +274,20 @@ export function WorktreesPanel({ className, listClassName }: { className?: strin
   const lockLabel = current?.locked ? "Unlock Worktree" : "Lock Worktree";
   const menuItems: MenuItem[] = [
     {
-      label: "Open in New Window",
+      label: "Open in GitDeck",
       icon: "folder",
       disabled: !canOpen(current),
       run: () => openSelectedInNewWindow(current),
     },
+    ...(current
+      ? [
+          {
+            label: "Show in File Manager",
+            icon: "folder",
+            run: () => void revealItemInDir(current.path).catch(() => {}),
+          },
+        ]
+      : []),
     ...(selectedReview
       ? [
           {
@@ -387,7 +397,7 @@ export function WorktreesPanel({ className, listClassName }: { className?: strin
           />
           <IconButton
             icon="folder"
-            title="Open in New Window"
+            title="Open in GitDeck"
             size="small"
             disabled={!canOpen(current)}
             onClick={() => openSelectedInNewWindow(current)}

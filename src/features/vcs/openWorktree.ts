@@ -1,28 +1,9 @@
-import { executeAction } from "@/platform/actions";
-import { t } from "@/platform/i18n";
-import { call, commands, isCancelled } from "@/platform/ipc";
-import { useRemote } from "@/platform/remote";
-import { notifications } from "@/workbench/contributions";
+import { useRepoList } from "@/git-app/repoListStore";
 
 /**
- * Opens a worktree on its host. SSH and WSL always use a remote window.
+ * Adds a worktree to the GitDeck repository sidebar and switches to it in the
+ * single main window (no extra window spawned).
  */
-export async function openWorktree(path: string, newWindow = false): Promise<void> {
-  const target = useRemote.getState().session?.target;
-  if (target?.kind !== "ssh" && target?.kind !== "wsl") {
-    await executeAction("file.openProjectPath", newWindow ? { path, newWindow } : path);
-    return;
-  }
-  try {
-    await call(commands.windowOpenRemote(target, path, true, false));
-  } catch (error) {
-    if (isCancelled(error)) return;
-    notifications().notify({
-      level: "error",
-      group: "vcs",
-      userInitiated: true,
-      title: t("app.window.openFailed", { name: path }),
-      body: error instanceof Error ? error.message : String(error),
-    });
-  }
+export async function openWorktree(path: string, _newWindow = false): Promise<void> {
+  await useRepoList.getState().addRepos([path], { switchToFirst: true });
 }

@@ -15,7 +15,7 @@ struct TauriSink {
 
 impl ide_core::EventSink for TauriSink {
     fn emit(&self, event: IdeEvent) {
-        let _ = self.app.emit_to(self.window.as_str(), "ide-event", event);
+        let _ = self.app.emit_to(self.window.as_str(), "ide://event", event);
     }
 }
 
