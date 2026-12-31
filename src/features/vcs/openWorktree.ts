@@ -5,5 +5,5 @@ import { useRepoList } from "@/git-app/repoListStore";
  * single main window (no extra window spawned).
  */
 export async function openWorktree(path: string, _newWindow = false): Promise<void> {
-  await useRepoList.getState().addRepos([path], { switchToFirst: true });
+  await useRepoList.getState().addRepos([path], { switchToFirst: true, isWorktree: true });
 }

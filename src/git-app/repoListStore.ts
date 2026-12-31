@@ -12,6 +12,7 @@ export interface RepoItem {
   path: string;
   name: string;
   pinned: boolean;
+  isWorktree?: boolean;
   addedAt: number;
   lastOpenedAt: number;
 }
@@ -44,6 +45,7 @@ function loadRepos(): RepoItem[] {
         path,
         name: typeof item.name === "string" && item.name ? item.name : basename(path) || path,
         pinned: Boolean(item.pinned),
+        ...(item.isWorktree ? { isWorktree: true } : {}),
         addedAt: typeof item.addedAt === "number" ? item.addedAt : Date.now(),
         lastOpenedAt: typeof item.lastOpenedAt === "number" ? item.lastOpenedAt : 0,
       });
@@ -100,7 +102,7 @@ interface RepoListState {
   setCommitPanelOpen: (open: boolean) => void;
   clearError: () => void;
 
-  addRepos: (paths: string[], options?: { switchToFirst?: boolean }) => Promise<number>;
+  addRepos: (paths: string[], options?: { switchToFirst?: boolean; isWorktree?: boolean }) => Promise<number>;
   pickAndAddRepos: () => Promise<void>;
   importRecentProjects: (options?: { silent?: boolean }) => Promise<number>;
   importJetbrainsProjects: () => Promise<number>;
@@ -145,6 +147,7 @@ export const useRepoList = create<RepoListState>((set, get) => ({
         path,
         name: basename(path) || path,
         pinned: false,
+        ...(options?.isWorktree ? { isWorktree: true } : {}),
         addedAt: now,
         lastOpenedAt: 0,
       });

@@ -38,7 +38,14 @@ function RepoRow({ item, active }: { item: RepoItem; active: boolean }) {
         <ProjectAvatar name={item.name} root={item.path} />
       </span>
       <div className={styles.repoMeta}>
-        <div className={styles.repoName}>{item.name}</div>
+        <div className={styles.repoNameRow}>
+          <span className={styles.repoName}>{item.name}</span>
+          {item.isWorktree && (
+            <span className={styles.worktreeBadge} title="Git Worktree">
+              WT
+            </span>
+          )}
+        </div>
         <div className={styles.repoSub}>
           {missing ? (
             <span>目录不存在</span>

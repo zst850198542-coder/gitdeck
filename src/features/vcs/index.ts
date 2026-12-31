@@ -38,7 +38,6 @@ import {
   comparisonPaneIds,
   type BranchComparisonData,
 } from "./CompareBranches";
-import { registerPerforce } from "./perforce";
 import { useStagingArea } from "./staging";
 import {
   concludeMerge,
@@ -471,7 +470,6 @@ export function activate(): () => void {
       (signOff) => useCommit.setState({ signOff }),
     ),
     registerVcsActions(),
-    registerPerforce(),
     activateSettingsPages(),
     registerLocalHistoryActions(),
     installChangelists(),
