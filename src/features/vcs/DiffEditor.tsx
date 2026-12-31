@@ -805,7 +805,9 @@ function TwoPaneDiff({
       // file nobody else has open closes with the pane, and the backend drops
       // the session's bookkeeping with the document.
       queueMicrotask(() => {
-        if (isTauri() && useDocMeta.getState()[path]) void commands.lspRestoreRevision(path).catch(() => {});
+        if (isTauri() && useDocMeta.getState()[path] && typeof commands.lspRestoreRevision === "function") {
+          void commands.lspRestoreRevision(path).catch(() => {});
+        }
       });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -881,8 +883,12 @@ function TwoPaneDiff({
   // Refresh: the host reads a revision pane's document again (no repository event may have come),
   // then the other sides reload here, through the ref: the diff may have moved on meanwhile.
   const refresh = async () => {
-    if ((left.type === "rev" && attached?.a) || (right.type === "rev" && attached?.b))
+    if (
+      ((left.type === "rev" && attached?.a) || (right.type === "rev" && attached?.b)) &&
+      typeof commands.vcsRefreshRevisionDocuments === "function"
+    ) {
       await call(commands.vcsRefreshRevisionDocuments()).catch(() => {});
+    }
     await reloadRef.current();
   };
 

@@ -8,7 +8,7 @@ const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
  * object and persists it via `commands.settingsSet(next)`.
  */
 export async function updateSetting(key: string, value: unknown): Promise<Settings> {
-  const current = await call(commands.settingsGetGlobal());
+  const current = await commands.settingsGetGlobal();
   const next = structuredClone(current) as Record<string, unknown>;
   const parts = key.split(".").filter(Boolean);
   if (!parts.length) throw new Error(`Invalid setting key: ${key}`);

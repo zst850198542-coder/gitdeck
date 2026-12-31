@@ -23,8 +23,8 @@ export const commands = {
 	recentProjects: () => __TAURI_INVOKE<RecentProject[]>("recent_projects"),
 	recentJetbrainsProjects: () => typedError<RecentProject[], IdeError>(__TAURI_INVOKE("recent_jetbrains_projects")),
 	cancelRequest: (id: RequestId) => __TAURI_INVOKE<void>("cancel_request", { id }),
-	fsProbe: (path: string) => __TAURI_INVOKE<FsProbe>("fs_probe", { path }),
-	fsEntryKind: (path: string) => __TAURI_INVOKE<string | null>("fs_entry_kind", { path }),
+	fsProbe: (path: string) => typedError<FileProbe, IdeError>(__TAURI_INVOKE("fs_probe", { path })),
+	fsEntryKind: (path: string) => typedError<string | null, IdeError>(__TAURI_INVOKE("fs_entry_kind", { path })),
 	fsReadDir: (path: string) => typedError<FsEntry[], IdeError>(__TAURI_INVOKE("fs_read_dir", { path })),
 	fsReadText: (path: string) => typedError<string, IdeError>(__TAURI_INVOKE("fs_read_text", { path })),
 	fsReadImage: (path: string) => typedError<string, IdeError>(__TAURI_INVOKE("fs_read_image", { path })),
@@ -2866,11 +2866,12 @@ export type FsEntry = {
 	kind: string,
 };
 
-export type FsProbe = {
-	exists: boolean,
-	isDir: boolean,
-	isFile: boolean,
+export type FileProbe = {
+	size: number,
+	binary: boolean,
+	tooLarge: boolean,
 };
+export type FsProbe = FileProbe;
 
 /**
  *  Host and login of an FTP / FTPS deployment server. The password is kept with

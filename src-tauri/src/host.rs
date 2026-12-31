@@ -23,6 +23,14 @@ pub struct RecentProject {
     pub missing: bool,
 }
 
+fn open_trusted_repos(root: &Path) -> IdeResult<Repos> {
+    let repos = Repos::enclosing(root)?;
+    for repo in repos.all() {
+        repo.set_execution_allowed(true);
+    }
+    Ok(repos)
+}
+
 /// Lightweight project state: only Git repositories, metadata watcher, and working-tree watcher.
 /// No code indexing, no LSP, no DAP, no database/HTTP/agent subsystems.
 pub struct GitProject {
@@ -69,7 +77,7 @@ impl GitProject {
     }
 
     pub fn refresh_repositories(&self) {
-        if let Ok(fresh) = Repos::enclosing(&self.root) {
+        if let Ok(fresh) = open_trusted_repos(&self.root) {
             *self.repos.write() = fresh;
             self.status_epoch.fetch_add(1, Ordering::AcqRel);
             self.sink.emit(IdeEvent::VcsChanged { root: self.root.clone().into() });
@@ -205,7 +213,7 @@ impl GitHost {
             return Err(IdeError::not_found(format!("{} is not a directory", root.display())));
         }
         let sink = (self.sink_for)(window);
-        let repos = Arc::new(RwLock::new(Repos::enclosing(&root)?));
+        let repos = Arc::new(RwLock::new(open_trusted_repos(&root)?));
         let status_epoch = Arc::new(AtomicU64::new(0));
 
         // Watch working tree changes (lightweight: only invalidates VCS status, no code indexing).

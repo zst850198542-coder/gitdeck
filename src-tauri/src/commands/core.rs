@@ -242,22 +242,10 @@ pub fn cancel_request(host: State<'_, Arc<GitHost>>, id: RequestId) {
     host.requests.cancel(id);
 }
 
-#[derive(Clone, Debug, Serialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct FsProbe {
-    pub exists: bool,
-    pub is_dir: bool,
-    pub is_file: bool,
-}
-
 #[tauri::command]
 #[specta::specta]
-pub fn fs_probe(path: PathBuf) -> FsProbe {
-    let meta = std::fs::metadata(&path);
-    match meta {
-        Ok(m) => FsProbe { exists: true, is_dir: m.is_dir(), is_file: m.is_file() },
-        Err(_) => FsProbe { exists: false, is_dir: false, is_file: false },
-    }
+pub async fn fs_probe(host: State<'_, Arc<GitHost>>, path: PathBuf) -> IdeResult<ide_vfs::FileProbe> {
+    host.blocking(move || ide_vfs::probe(&path)).await
 }
 
 #[tauri::command]
@@ -303,8 +291,12 @@ pub async fn fs_read_dir(host: State<'_, Arc<GitHost>>, path: PathBuf) -> IdeRes
 
 #[tauri::command]
 #[specta::specta]
-pub fn fs_entry_kind(path: PathBuf) -> Option<String> {
-    let meta = std::fs::symlink_metadata(&path).ok()?;
+pub fn fs_entry_kind(path: PathBuf) -> IdeResult<Option<String>> {
+    let meta = match std::fs::symlink_metadata(&path) {
+        Ok(m) => m,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(IdeError::internal(format!("stat {}: {e}", path.display()))),
+    };
     let kind = if meta.is_dir() {
         "dir"
     } else if meta.is_symlink() {
@@ -312,7 +304,7 @@ pub fn fs_entry_kind(path: PathBuf) -> Option<String> {
     } else {
         "file"
     };
-    Some(kind.to_owned())
+    Ok(Some(kind.to_owned()))
 }
 
 #[tauri::command]
