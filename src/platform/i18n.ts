@@ -41,15 +41,6 @@ export const DEFAULT_LOCALE = "en";
 export const LOCALES = {
   en: { name: "English", tag: "en" },
   zh: { name: "简体中文 (Chinese, Simplified)", tag: "zh-CN" },
-  "zh-TW": { name: "繁體中文 (Chinese, Traditional)", tag: "zh-TW" },
-  ko: { name: "한국어 (Korean)", tag: "ko" },
-  fr: { name: "Français (French)", tag: "fr" },
-  pl: { name: "Polski (Polish)", tag: "pl" },
-  pt: { name: "Português (Portuguese)", tag: "pt-BR" },
-  es: { name: "Español (Spanish)", tag: "es-MX" },
-  tr: { name: "Türkçe (Turkish)", tag: "tr-TR" },
-  ru: { name: "Русский (Russian)", tag: "ru" },
-  it: { name: "Italiano (Italian)", tag: "it" },
 } as const;
 export type Locale = keyof typeof LOCALES;
 export const SUPPORTED_LOCALES = Object.keys(LOCALES) as Locale[];

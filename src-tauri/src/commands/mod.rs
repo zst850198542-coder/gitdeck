@@ -128,6 +128,8 @@ pub fn builder() -> Builder<Wry> {
         vcs_extra::vcs_push_target_choices,
         vcs_extra::vcs_inspect_push,
         vcs_extra::vcs_check_incoming,
+        vcs_extra::vcs_clone,
+        vcs_extra::vcs_clone_background,
         vcs_extra::vcs_project_update_plan,
         vcs_extra::vcs_remote,
         vcs_extra::vcs_update_branches,

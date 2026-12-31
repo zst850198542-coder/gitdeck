@@ -805,6 +805,47 @@ pub async fn vcs_shelf_import(
 
 #[tauri::command]
 #[specta::specta]
+pub async fn vcs_clone(
+    host: State<'_, Arc<GitHost>>,
+    request: RequestId,
+    url: String,
+    dest: PathBuf,
+    depth: Option<u32>,
+    github_login: Option<String>,
+    on_output: Channel<String>,
+) -> IdeResult<()> {
+    let settings = host.global_settings.effective();
+    if !settings.vcs.git.enabled {
+        return Err(IdeError::unavailable("Git integration is disabled in Settings › Version Control › Git"));
+    }
+    let recurse_submodules = settings.vcs.git.clone_submodules;
+    let cancel = host.begin_request(request);
+    let result = host
+        .blocking(move || {
+            let out = |line: String| {
+                let _ = on_output.send(line);
+            };
+            ide_vcs::clone(
+                &url,
+                &dest,
+                depth,
+                recurse_submodules,
+                github_login.as_deref(),
+                &cancel,
+                &out,
+            )
+        })
+        .await;
+    host.end_request(request);
+    result
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn vcs_clone_background(_host: State<'_, Arc<GitHost>>, _request: RequestId) {}
+
+#[tauri::command]
+#[specta::specta]
 pub async fn vcs_project_update_plan(
     window: Window,
     host: State<'_, Arc<GitHost>>,
