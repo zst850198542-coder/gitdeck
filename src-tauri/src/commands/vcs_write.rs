@@ -116,6 +116,29 @@ pub async fn vcs_discard(window: Window, host: State<'_, Arc<GitHost>>, paths: V
 
 #[tauri::command]
 #[specta::specta]
+pub async fn vcs_rollback_submodules(
+    window: Window,
+    host: State<'_, Arc<GitHost>>,
+    paths: Vec<PathBuf>,
+    source: SubmoduleRollbackSource,
+    restore_checkout: bool,
+) -> IdeResult<()> {
+    let project = host.project(window.label())?;
+    host.blocking(move || {
+        project.per_repo(&paths, |r, p| {
+            for path in p {
+                r.rollback_submodule(path, source, restore_checkout)?;
+            }
+            Ok(())
+        })?;
+        project.notify_vcs_changed();
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
+#[specta::specta]
 pub async fn vcs_staged_text(
     window: Window,
     host: State<'_, Arc<GitHost>>,

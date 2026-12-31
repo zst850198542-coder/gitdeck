@@ -28,6 +28,8 @@ export const commands = {
 	fsReadDir: (path: string) => typedError<FsEntry[], IdeError>(__TAURI_INVOKE("fs_read_dir", { path })),
 	fsReadText: (path: string) => typedError<string, IdeError>(__TAURI_INVOKE("fs_read_text", { path })),
 	fsReadImage: (path: string) => typedError<string, IdeError>(__TAURI_INVOKE("fs_read_image", { path })),
+	fsDelete: (path: string, permanently: boolean | null) => typedError<null, IdeError>(__TAURI_INVOKE("fs_delete", { path, permanently })),
+	fsDeleteMany: (paths: string[], permanently: boolean, request: RequestId) => typedError<(IdeError | null)[], IdeError>(__TAURI_INVOKE("fs_delete_many", { paths, permanently, request })),
 	vcsPeekRepos: (paths: string[]) => typedError<RepoPeek[], IdeError>(__TAURI_INVOKE("vcs_peek_repos", { paths })),
 	vcsRoots: () => typedError<VcsRoot[], IdeError>(__TAURI_INVOKE("vcs_roots")),
 	vcsRefreshRoots: () => typedError<null, IdeError>(__TAURI_INVOKE("vcs_refresh_roots")),
@@ -90,6 +92,7 @@ export const commands = {
 	vcsUnstage: (paths: string[]) => typedError<null, IdeError>(__TAURI_INVOKE("vcs_unstage", { paths })),
 	vcsRestoreUnstaged: (paths: string[]) => typedError<null, IdeError>(__TAURI_INVOKE("vcs_restore_unstaged", { paths })),
 	vcsDiscard: (paths: string[]) => typedError<null, IdeError>(__TAURI_INVOKE("vcs_discard", { paths })),
+	vcsRollbackSubmodules: (paths: string[], source: "head" | "index", restoreCheckout: boolean) => typedError<null, IdeError>(__TAURI_INVOKE("vcs_rollback_submodules", { paths, source, restoreCheckout })),
 	vcsStagedText: (path: string) => typedError<{
 	text: string,
 	/**  Identifies the index entry, including its mode, when this text was read. */
@@ -169,6 +172,7 @@ export const commands = {
 	vcsPushTargetChoices: (repo: string | null, branch: string | null, commit: string | null, request: RequestId) => typedError<PushTargetChoices, IdeError>(__TAURI_INVOKE("vcs_push_target_choices", { repo, branch, commit, request })),
 	vcsInspectPush: (repo: string | null, selection: PushSelection, live: boolean | null, request: RequestId) => typedError<PushInspection, IdeError>(__TAURI_INVOKE("vcs_inspect_push", { repo, selection, live, request })),
 	vcsCheckIncoming: (repo: string | null, request: RequestId) => typedError<IncomingRefsReport, IdeError>(__TAURI_INVOKE("vcs_check_incoming", { repo, request })),
+	vcsProjectUpdatePlan: (roots: (string | null)[]) => typedError<ProjectUpdateTarget[], IdeError>(__TAURI_INVOKE("vcs_project_update_plan", { roots })),
 	vcsRemote: (repo: string | null, request: RequestId, op: RemoteOp, onOutput: Channel<string>) => typedError<PushReport | FetchReport | null, IdeError>(__TAURI_INVOKE("vcs_remote", { repo, request, op, onOutput })),
 	vcsUpdateBranches: (repo: string | null, request: RequestId, branches: string[], onOutput: Channel<string>) => typedError<BranchUpdate_Serialize[], IdeError>(__TAURI_INVOKE("vcs_update_branches", { repo, request, branches, onOutput })),
 	vcsOperation: (repo: string | null, request: RequestId, op: GitOperation, onOutput: Channel<string>) => typedError<RewrittenCommit | ({ rebased: HistoryTip }) & { action?: never; emptyCherryPicks?: never } | ({ emptyCherryPicks: number; action: EmptyCherryPickAction }) & { rebased?: never } | null, IdeError>(__TAURI_INVOKE("vcs_operation", { repo, request, op, onOutput })),
@@ -193,6 +197,7 @@ export const commands = {
 	vcsShelfPatch: (id: string, path: string | null) => typedError<string, IdeError>(__TAURI_INVOKE("vcs_shelf_patch", { id, path })),
 	vcsShelfDiff: (id: string) => typedError<ShelfDiffFile[], IdeError>(__TAURI_INVOKE("vcs_shelf_diff", { id })),
 	vcsShelfImport: (name: string, patch: string, repo: string | null) => typedError<null, IdeError>(__TAURI_INVOKE("vcs_shelf_import", { name, patch, repo })),
+	vcsFinishShelfBatch: (batch: string, repositories: (string | null)[]) => typedError<null, IdeError>(__TAURI_INVOKE("vcs_finish_shelf_batch", { batch, repositories })),
 	vcsChangelistsLoad: () => typedError<ChangelistState, IdeError>(__TAURI_INVOKE("vcs_changelists_load")),
 	vcsChangelistsSave: (changelists: ChangelistState) => typedError<null, IdeError>(__TAURI_INVOKE("vcs_changelists_save", { changelists })),
 };
@@ -2864,6 +2869,12 @@ export type FsEntry = {
 	path: IpcPath,
 	name: string,
 	kind: string,
+};
+
+export type ProjectUpdateTarget = {
+	root: IpcPath,
+	parent: IpcPath | null,
+	detachedSubmodule: boolean,
 };
 
 export type FileProbe = {

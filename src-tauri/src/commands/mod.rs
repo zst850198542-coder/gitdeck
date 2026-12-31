@@ -24,6 +24,8 @@ pub fn builder() -> Builder<Wry> {
         core::fs_read_dir,
         core::fs_read_text,
         core::fs_read_image,
+        core::fs_delete,
+        core::fs_delete_many,
         // VCS reads & inspection
         vcs::vcs_peek_repos,
         vcs::vcs_roots,
@@ -79,6 +81,7 @@ pub fn builder() -> Builder<Wry> {
         vcs_write::vcs_unstage,
         vcs_write::vcs_restore_unstaged,
         vcs_write::vcs_discard,
+        vcs_write::vcs_rollback_submodules,
         vcs_write::vcs_staged_text,
         vcs_write::vcs_save_staged_text,
         vcs_write::vcs_commit,
@@ -125,6 +128,7 @@ pub fn builder() -> Builder<Wry> {
         vcs_extra::vcs_push_target_choices,
         vcs_extra::vcs_inspect_push,
         vcs_extra::vcs_check_incoming,
+        vcs_extra::vcs_project_update_plan,
         vcs_extra::vcs_remote,
         vcs_extra::vcs_update_branches,
         vcs_extra::vcs_operation,
@@ -149,6 +153,7 @@ pub fn builder() -> Builder<Wry> {
         vcs_extra::vcs_shelf_patch,
         vcs_extra::vcs_shelf_diff,
         vcs_extra::vcs_shelf_import,
+        vcs_extra::vcs_finish_shelf_batch,
         vcs_extra::vcs_changelists_load,
         vcs_extra::vcs_changelists_save,
     ])

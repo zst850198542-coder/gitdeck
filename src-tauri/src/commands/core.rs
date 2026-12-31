@@ -317,3 +317,69 @@ pub async fn fs_read_image(host: State<'_, Arc<GitHost>>, path: PathBuf) -> IdeR
     })
     .await
 }
+
+#[tauri::command]
+#[specta::specta]
+pub async fn fs_delete(
+    window: Window,
+    host: State<'_, Arc<GitHost>>,
+    path: PathBuf,
+    permanently: Option<bool>,
+) -> IdeResult<()> {
+    let project = host.project(window.label()).ok();
+    let permanent = permanently == Some(true);
+    host.blocking(move || {
+        if permanent {
+            ide_vfs::delete_permanently(&path)?;
+        } else {
+            ide_vfs::delete(&path)?;
+        }
+        if let Some(p) = project {
+            p.notify_vcs_changed();
+        }
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn fs_delete_many(
+    window: Window,
+    host: State<'_, Arc<GitHost>>,
+    paths: Vec<PathBuf>,
+    permanently: bool,
+    request: RequestId,
+) -> IdeResult<Vec<Option<IdeError>>> {
+    let project = host.project(window.label()).ok();
+    let cancel = host.begin_request(request);
+    let result = host
+        .blocking(move || {
+            let mut results = Vec::with_capacity(paths.len());
+            let mut any_deleted = false;
+            for path in paths {
+                if cancel.is_cancelled() {
+                    break;
+                }
+                let outcome = if permanently {
+                    ide_vfs::delete_permanently(&path)
+                } else {
+                    ide_vfs::delete(&path)
+                };
+                match outcome {
+                    Ok(()) => {
+                        any_deleted = true;
+                        results.push(None);
+                    }
+                    Err(e) => results.push(Some(e)),
+                }
+            }
+            if any_deleted && let Some(p) = project {
+                p.notify_vcs_changed();
+            }
+            Ok(results)
+        })
+        .await;
+    host.end_request(request);
+    result
+}

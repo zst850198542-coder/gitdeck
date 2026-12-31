@@ -805,6 +805,50 @@ pub async fn vcs_shelf_import(
 
 #[tauri::command]
 #[specta::specta]
+pub async fn vcs_project_update_plan(
+    window: Window,
+    host: State<'_, Arc<GitHost>>,
+    roots: Vec<Option<PathBuf>>,
+) -> IdeResult<Vec<ProjectUpdateTarget>> {
+    let project = host.project(window.label())?;
+    host.blocking(move || {
+        project.refresh_repositories();
+        project.repos().project_update_plan(&roots)
+    })
+    .await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn vcs_finish_shelf_batch(
+    window: Window,
+    host: State<'_, Arc<GitHost>>,
+    batch: String,
+    repositories: Vec<Option<PathBuf>>,
+) -> IdeResult<()> {
+    let project = host.project(window.label())?;
+    host.blocking(move || {
+        let mut errors = Vec::new();
+        for repo in repositories {
+            let res = project.repo_at(repo.as_deref()).and_then(|r| r.finish_shelf_batch(&batch));
+            if let Err(err) = res {
+                errors.push(err);
+            }
+        }
+        project.notify_vcs_changed();
+        match errors.len() {
+            0 => Ok(()),
+            1 => Err(errors.remove(0)),
+            _ => Err(IdeError::invalid(
+                errors.into_iter().map(|e| e.message).collect::<Vec<_>>().join("\n"),
+            )),
+        }
+    })
+    .await
+}
+
+#[tauri::command]
+#[specta::specta]
 pub async fn vcs_changelists_load(window: Window, host: State<'_, Arc<GitHost>>) -> IdeResult<ChangelistState> {
     let project = host.project(window.label())?;
     host.blocking(move || Ok(changelists::load(&project.changelists_file()))).await
