@@ -386,7 +386,7 @@ export const DEFAULT_WORKFLOW: WorkflowSettings = {
       combineStashAndShelf: false,
       stashDiffTarget: "local",
       stagingArea: false,
-      cliStatus: false,
+      cliStatus: true,
     },
     commit: {
       nonModal: true,

@@ -303,6 +303,11 @@ pub async fn vcs_remote(
                 let _ = on_output.send(line);
             };
             let r = project.repo_at(repo.as_deref())?;
+            tracing::info!(
+                repo = %r.root().display(),
+                tags_mode = ?tags_mode,
+                "vcs_remote executing"
+            );
             let res = match op {
                 RemoteOp::Fetch { background: true, report, skip_remotes } => {
                     let fetched = r.fetch_in_background(&skip_remotes, &cancel, &out)?;

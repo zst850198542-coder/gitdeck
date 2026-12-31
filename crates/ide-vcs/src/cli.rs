@@ -345,6 +345,7 @@ pub(crate) fn no_hooks_wsl() -> String {
 pub fn restrict(cmd: &mut Command) {
     restrict_repository_programs(cmd);
     // Older Git versions ignore GIT_NO_LAZY_FETCH. Restricted reads need no transports.
+    tracing::warn!("cli::restrict applied: setting GIT_ALLOW_PROTOCOL=\"\"");
     cmd.env("GIT_ALLOW_PROTOCOL", "");
 }
 

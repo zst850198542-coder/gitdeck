@@ -8,6 +8,7 @@ import { Button, Icon, SplitGroup, SplitHandle, SplitPanel } from "@/ui";
 import { useTabs } from "@/editor/core/controller";
 import { EditorArea } from "@/workbench/EditorArea";
 import { OverlayHost } from "@/workbench/OverlayHost";
+import { TaskStatus } from "@/workbench/StatusBar";
 import { useApplyTheme } from "@/workbench/theme";
 import { CommitTabs, CommitToolWindow } from "@/features/vcs/CommitView";
 import { GitTabs, GitToolWindow } from "@/features/vcs/GitLog";
@@ -219,6 +220,7 @@ export function GitAppShell() {
           <span className={styles.statusPath}>{project ? project.root : "未打开仓库"}</span>
         </div>
         <div className={styles.statusRight}>
+          <TaskStatus />
           <span>{switching ? "切换仓库中…" : "Git-Only 轻量模式"}</span>
         </div>
       </footer>

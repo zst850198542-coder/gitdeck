@@ -23,11 +23,20 @@ pub struct RecentProject {
     pub missing: bool,
 }
 
-fn open_trusted_repos(root: &Path) -> IdeResult<Repos> {
-    let repos = Repos::enclosing(root)?;
+fn apply_git_settings(repos: &Repos, settings: &SettingsStore) {
+    let git = settings.effective().vcs.git;
+    let exe_trimmed = git.executable.trim();
+    let exe = (!exe_trimmed.is_empty()).then(|| Path::new(exe_trimmed));
     for repo in repos.all() {
         repo.set_execution_allowed(true);
+        repo.set_cli_status(git.cli_status);
+        repo.set_git_executable(exe);
     }
+}
+
+fn open_trusted_repos(root: &Path, settings: &SettingsStore) -> IdeResult<Repos> {
+    let repos = Repos::enclosing(root)?;
+    apply_git_settings(&repos, settings);
     Ok(repos)
 }
 
@@ -48,11 +57,13 @@ pub struct GitProject {
 
 impl GitProject {
     pub fn repos(&self) -> Repos {
-        self.repos.read().clone()
+        let repos = self.repos.read().clone();
+        apply_git_settings(&repos, &self.settings);
+        repos
     }
 
     pub fn repo_of(&self, path: &Path) -> IdeResult<Arc<Repo>> {
-        let repos = self.repos.read();
+        let repos = self.repos();
         repos
             .for_path(path)
             .cloned()
@@ -61,7 +72,7 @@ impl GitProject {
     }
 
     pub fn repo_at(&self, root: Option<&Path>) -> IdeResult<Arc<Repo>> {
-        let repos = self.repos.read();
+        let repos = self.repos();
         match root {
             Some(r) => {
                 let canon = ide_core::canonicalize(r).unwrap_or_else(|_| r.to_path_buf());
@@ -77,7 +88,7 @@ impl GitProject {
     }
 
     pub fn refresh_repositories(&self) {
-        if let Ok(fresh) = open_trusted_repos(&self.root) {
+        if let Ok(fresh) = open_trusted_repos(&self.root, &self.settings) {
             *self.repos.write() = fresh;
             self.status_epoch.fetch_add(1, Ordering::AcqRel);
             self.sink.emit(IdeEvent::VcsChanged { root: self.root.clone().into() });
@@ -213,7 +224,7 @@ impl GitHost {
             return Err(IdeError::not_found(format!("{} is not a directory", root.display())));
         }
         let sink = (self.sink_for)(window);
-        let repos = Arc::new(RwLock::new(open_trusted_repos(&root)?));
+        let repos = Arc::new(RwLock::new(open_trusted_repos(&root, &self.global_settings)?));
         let status_epoch = Arc::new(AtomicU64::new(0));
 
         // Watch working tree changes (lightweight: only invalidates VCS status, no code indexing).
