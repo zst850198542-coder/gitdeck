@@ -291,7 +291,7 @@ impl Default for GitSettings {
             combine_stash_and_shelf: false,
             stash_diff_target: StashDiffTarget::default(),
             staging_area: false,
-            cli_status: true,
+            cli_status: false,
         }
     }
 }
